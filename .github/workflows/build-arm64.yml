@@ -42,8 +42,9 @@ jobs:
           git -C upstream rev-parse HEAD > upstream-commit.txt
           git -C upstream diff > astra-v001.patch
           git -C upstream add -u
-          tree=$(git -C upstream write-tree)
-          git -C upstream archive --format=tar.gz --prefix=astra-starling-source/ -o "$GITHUB_WORKSPACE/astra-starling-source.tar.gz" "$tree"
+          git -C upstream -c user.name="Astra CI" -c user.email="astra-ci@users.noreply.github.com" commit -m "Astra V0.01: local import limits and test identity"
+          git -C upstream rev-parse HEAD > astra-build-commit.txt
+          git -C upstream archive --format=tar.gz --prefix=astra-starling-source/ -o "$GITHUB_WORKSPACE/astra-starling-source.tar.gz" HEAD
       - uses: actions/upload-artifact@v4
         with:
           name: astra-starling-v001-source
@@ -51,6 +52,7 @@ jobs:
             astra-starling-source.tar.gz
             astra-v001.patch
             upstream-commit.txt
+            astra-build-commit.txt
           if-no-files-found: error
       - name: Install pinned Android tools
         run: |
@@ -65,6 +67,7 @@ jobs:
         with:
           workspaces: upstream -> target
           shared-key: astra-arm64-v001
+          cache-on-failure: true
       - name: Stage game for native mod support
         working-directory: upstream
         run: |
@@ -73,6 +76,17 @@ jobs:
           test -f functions.json
           test -f internals.json
           test -f loops.json
+          grep -F 'APPLICATION_ID = "io.github.mitsuk3.astrastarling"' packaging/android/build_apk.py
+          grep -F 'id.endsWith(".dev") ? "AstraStarling"' packaging/android/java/io/github/juanluci/starling/StarlingActivity.java
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path("crates/sunrise-client/src/ha_launcher/content_files.rs").read_text()
+          assert "Sunrise mod exceeds 32 MiB" not in s
+          assert "kind == Kind::Mods && total > 64 << 20" not in s
+          assert "astra_accepts_content_mod_over_64_mib" in s
+          assert "MAX_INPUT: u64 = 256 << 20" in s
+          assert "MAX_EXPANDED: u64 = 512 << 20" in s
+          PY
       - name: Prepare native mod SDK libraries
         working-directory: upstream
         run: python3 tools/android_native_sdk.py prepare
@@ -89,6 +103,7 @@ jobs:
           test -n "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$apk" > dist/apk-info.txt
+          cat dist/apk-info.txt
           grep -F "package: name='io.github.mitsuk3.astrastarling.dev'" dist/apk-info.txt
           grep -F "arm64-v8a" dist/apk-info.txt
           cp "$apk" dist/Astra-Starling-V0.01-arm64-v8a.apk
