@@ -1,0 +1,3 @@
+# JoJo source input
+
+For the optional ARM64 build, place the exact `JoJo_Astra_Starling_V0.10_FONTE_NAO_COMPILADA.smod` here. The new workflow runs on a push to that path, or manually after the file exists. It compiles the renderer as a built-in using the game's Rust API; it does not create an independently installable native library. The source packages in the artifact are not compiled mods. Upload assets only if you have the right to publish them: this repository and its workflow artifacts are public. Use a private build repository for assets that cannot be redistributed. No original mod assets have been committed by this change.
