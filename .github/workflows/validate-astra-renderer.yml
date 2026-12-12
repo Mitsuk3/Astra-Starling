@@ -6,6 +6,7 @@ on:
       - 'tools/export_astra_models.py'
       - 'tools/test_export_astra_models.py'
       - 'tools/astra_renderer/**'
+      - 'tools/import_jjr1.py'
       - 'tools/patch_astra_renderer.py'
       - '.github/workflows/validate-astra-renderer.yml'
 permissions:
@@ -33,6 +34,16 @@ jobs:
               assert len(z.namelist())==65
               print(m)
           PY
+      - name: Import original 88 JJR1 models
+        run: |
+          git clone https://github.com/Mitsuk3/JoJo-Starling.git jojo-original
+          git -C jojo-original checkout --detach 80ba8adc3e55d4aa997ced51344c5611dcfda0b5
+          python3 tools/import_jjr1.py jojo-original/JoJo_Starling_V0.17_Renderer_Fonte_Nativa.hmod universal-models.smod universal-combined.smod --engine jjr1-core
+          cat tools/astra_renderer/jjr1_limits.rs >> jjr1-core/mod.rs
+          rustc --edition=2024 --test jjr1-core/mod.rs -o jjr1-tests
+          ./jjr1-tests
+          mv universal-combined.smod universal-models.smod
+          cp universal-models.smod universal-models.hmod
       - uses: actions/upload-artifact@v4
         with:
           name: Astra-universal-geometry

@@ -1,0 +1,89 @@
+"""Import the exact V0.17 renderer data, without replacing the V0.12 clothing.
+Keep the original JJR1 files and texture bytes, plus attribution.
+"""
+import argparse, hashlib, json, re, zipfile
+from pathlib import Path
+SOURCE_COMMIT="80ba8adc3e55d4aa997ced51344c5611dcfda0b5"
+ENTRY=re.compile(r'Entry \{ id: "([^"]+)", model: "([^"]+)", texture: Some\("([^"]+)"\), texture_size: \[(\d+), (\d+)\], json: include_bytes!\("([^"]+)"\) \},')
+def import_pack(source, clothes, target, engine=None, builtin=None):
+    with zipfile.ZipFile(source) as z, zipfile.ZipFile(clothes) as c:
+        assert z.testzip() is None and c.testzip() is None
+        assert len(z.namelist())==len(set(z.namelist()))
+        rows=ENTRY.findall(z.read("src/registry.rs").decode())
+        assert len(rows)==88 and len({r[0] for r in rows})==88
+        files={n:c.read(n) for n in c.namelist()}
+        bindings=[]
+        stats={"stand":0,"npc":0,"effect":0}
+        for entity,model,sprite,w,h,rel in rows:
+            assert entity.startswith("jojo_starling:") and re.fullmatch(r"[a-z0-9_]+",model)
+            assert rel==f"renderer_data/{model}.bin"
+            assert sprite==f"jojo_starling:entity/ported/{model}"
+            raw=z.read("src/"+rel)
+            assert raw.startswith(b"JJR1") and 4<len(raw)<=4*1024*1024
+            tex=f"assets/jojo_starling/textures/entity/ported/{model}.png"
+            png=z.read(tex)
+            assert png[:8]==b"\x89PNG\r\n\x1a\n"
+            assert int.from_bytes(png[16:20],"big")==int(w) and int.from_bytes(png[20:24],"big")==int(h)
+            key=entity.split(":")[1]
+            kind="npc" if key.startswith(("boss_","mca_")) else "effect" if key.startswith("effect_") else "stand"
+            stats[kind]+=1
+            entry=f"astra_jjr1/{model}.bin"
+            files[entry]=raw
+            files[tex]=png
+            bindings.append({"entity":entity,"file":entry,"sprite":sprite,"kind":kind,"sha256":hashlib.sha256(raw).hexdigest()})
+            if builtin:
+                dest=builtin/tex
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                dest.write_bytes(png)
+                # Keep preview entity definitions from the original test package, except stands
+                # with special item/vanilla semantics. Actual owner-bound summoning is separate.
+                if key not in ("anubis","mr_president"):
+                    src=f"data/jojo_starling/horizon/entity_type/{key}.json"
+                    dest=builtin/src.replace("/horizon/","/sunrise/")
+                    dest.parent.mkdir(parents=True,exist_ok=True)
+                    dest.write_bytes(z.read(src))
+        assert stats=={"stand":71,"npc":8,"effect":9},stats
+        for n in z.namelist():
+            if n.startswith("assets/jojo_starling/credits/"):
+                files[n]=z.read(n)
+                if builtin:
+                    dest=builtin/n
+                    dest.parent.mkdir(parents=True,exist_ok=True)
+                    dest.write_bytes(files[n])
+        atlas="assets/minecraft/atlases/blocks.json"
+        extra=json.loads(z.read(atlas))
+        if builtin:
+            dest=builtin/atlas
+            old=json.loads(dest.read_text()) if dest.exists() else {"sources":[]}
+            seen={json.dumps(v,sort_keys=True) for v in old["sources"]}
+            old["sources"] += [v for v in extra["sources"] if json.dumps(v,sort_keys=True) not in seen]
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            dest.write_text(json.dumps(old,indent=2))
+        files["astra-jjr1.json"]=json.dumps({"schema":1,"entities":bindings},separators=(",",":")).encode()
+        files[atlas]=z.read(atlas)
+        if engine:
+            engine.mkdir(parents=True,exist_ok=True)
+            core=z.read("src/lib.rs").decode()
+            # The original Horizon-specific entrypoint is not part of the pure renderer.
+            core=core.split("extern crate self as jojo_render_core;",1)[0]
+            core=core.replace("pub mod registry;","#[cfg(test)]\npub mod registry;")
+            # Keep the original CPU renderer and tests; no external code executed from packs.
+            (engine/"mod.rs").write_text(core)
+            decoder=z.read("src/decode.rs").decode().replace("n>1_000_000","n>250_000")
+            (engine/"decode.rs").write_text(decoder)
+            (engine/"action_sync.rs").write_text(z.read("src/action_sync.rs").decode().replace("use crate::{Model, Node};","use super::{Model, Node};"))
+            (engine/"registry.rs").write_bytes(z.read("src/registry.rs"))
+            for row in bindings:
+                dest=engine/"renderer_data"/Path(row["file"]).name
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                dest.write_bytes(files[row["file"]])
+        report={"source_commit":SOURCE_COMMIT,"models":len(bindings),**stats,"clothing":64}
+        files["astra-entity-report.json"]=json.dumps(report,indent=2).encode()
+        with zipfile.ZipFile(target,"w",zipfile.ZIP_DEFLATED) as out:
+            for name,data in sorted(files.items()): out.writestr(name,data)
+        print(json.dumps(report))
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("source",type=Path);p.add_argument("clothes",type=Path);p.add_argument("target",type=Path)
+    p.add_argument("--engine",type=Path);p.add_argument("--builtin",type=Path)
+    a=p.parse_args();import_pack(a.source,a.clothes,a.target,a.engine,a.builtin)
