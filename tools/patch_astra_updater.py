@@ -12,7 +12,7 @@ def replace(path, old, new):
     path.write_text(s.replace(old,new,1))
 for name in ("AstraUpdateJob.java","AstraUpdateActivity.java"):
     shutil.copyfile(here / "astra_android" / name, java / name)
-replace(java/"StarlingActivity.java", "        displayPreferences = new DisplayPreferences(this);", "        displayPreferences = new DisplayPreferences(this);\n        getWindow().getDecorView().postDelayed(() -> AstraUpdateJob.schedule(this), 1500);\n        new Thread(() -> AstraUpdateJob.check(getApplicationContext()), \"astra-startup-update\").start();")
+replace(java/"StarlingActivity.java", "        displayPreferences = new DisplayPreferences(this);", "        displayPreferences = new DisplayPreferences(this);\n        getWindow().getDecorView().postDelayed(() -> { AstraUpdateJob.schedule(this); new Thread(() -> AstraUpdateJob.check(getApplicationContext()), \"astra-startup-update\").start(); }, 1500);")
 manifest=root/"packaging/android/AndroidManifest.xml"
 replace(manifest,"        <service\n            android:name=\"io.github.juanluci.starling.WorkService\"", """        <service android:name="io.github.juanluci.starling.AstraUpdateJob"
             android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />

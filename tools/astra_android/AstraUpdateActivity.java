@@ -29,7 +29,7 @@ public final class AstraUpdateActivity extends Activity {
                 if(r==null) throw new IOException("Nenhuma atualização compatível disponível.");
                 File dir=new File(getFilesDir(),"updates");
                 if(!dir.isDirectory()&&!dir.mkdirs()) throw new IOException("Sem pasta de atualização");
-                part=File.createTempFile("astra-", ".part",dir);
+                part=File.createTempFile("astra-", ".apk",dir);
                 if(dir.getUsableSpace()<r.size+32L*1024*1024) throw new IOException("Espaço insuficiente");
                 MessageDigest digest=MessageDigest.getInstance("SHA-256");
                 HttpURLConnection h=AstraUpdateJob.open(r.url);
