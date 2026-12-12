@@ -6,6 +6,10 @@ on:
       - '.github/workflows/build-astra-universal.yml'
       - 'tools/patch_astra_updater.py'
       - 'tools/astra_android/**'
+      - 'tools/astra_renderer/**'
+      - 'tools/patch_astra_renderer.py'
+      - 'tools/export_astra_models.py'
+      - 'tools/test_export_astra_models.py'
       - 'tools/astra_mod_route.py'
       - 'tools/jojo_v012_rebuild.py'
       - 'mods/**'
@@ -95,10 +99,12 @@ jobs:
           PY
       - name: Apply and check Astra update integration
         run: |
-          python3 -m unittest discover -s tools -p test_astra_mod_route.py
+          python3 -m unittest discover -s tools -p "test_*.py"
+          python3 tools/export_astra_models.py mods/JoJo_Astra_Starling_V0.12_FONTE_NAO_COMPILADA.smod universal-models.smod
+          python3 tools/patch_astra_renderer.py upstream
           python3 tools/patch_astra_updater.py upstream "$((1000 + GITHUB_RUN_NUMBER))"
           git -C upstream diff --check
-          git -C upstream add packaging/android
+          git -C upstream add packaging/android crates/sunrise-client-gameplay/src/game/modding
           git -C upstream -c user.name="Astra CI" -c user.email="astra-ci@users.noreply.github.com" commit -m "Astra updater with verified Android installation"
       - name: Integrate JoJo using the existing built-in mod API
         working-directory: upstream
@@ -204,6 +210,8 @@ jobs:
           grep -F "versionCode='$((1000 + GITHUB_RUN_NUMBER))'" dist/apk-info.txt
           cp "$apk" dist/Astra-Starling-JoJo-arm64-v8a.apk
           cp jojo-build-commit.txt dist/
+          cp universal-models.smod dist/universal-models.smod
+          cp universal-models.smod dist/universal-models.hmod
           cp mods/JoJo_Astra_Starling_V0.12_FONTE_NAO_COMPILADA.smod dist/
           cp mods/JoJo_Astra_Starling_V0.12_FONTE_NAO_COMPILADA.smod dist/JoJo_Astra_Starling_V0.12_FONTE_NAO_COMPILADA.hmod
           (cd dist && sha256sum *.apk > SHA256SUMS)
@@ -219,7 +227,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="astra-$((1000 + GITHUB_RUN_NUMBER))"
-          gh release create "$tag" --target "$GITHUB_SHA" --title "Astra Starling $tag + JoJo V0.12" --notes "Verified ARM64 APK. JoJo V0.12 built in. Requires the same signing certificate as the installed app." dist/Astra-Starling-JoJo-arm64-v8a.apk dist/SHA256SUMS astra-jojo-v012-integrated-source.tar.gz
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Astra Starling $tag + JoJo V0.12" --notes "Verified ARM64 APK. JoJo V0.12 built in. Requires the same signing certificate as the installed app." dist/Astra-Starling-JoJo-arm64-v8a.apk dist/SHA256SUMS dist/universal-models.smod dist/universal-models.hmod astra-jojo-v012-integrated-source.tar.gz
       - name: Clean signing material
         if: always()
         run: rm -f "$RUNNER_TEMP/astra-signing.jks"
