@@ -6,6 +6,14 @@ from pathlib import Path
 SOURCE_COMMIT="80ba8adc3e55d4aa997ced51344c5611dcfda0b5"
 ENTRY=re.compile(r'Entry \{ id: "([^"]+)", model: "([^"]+)", texture: Some\("([^"]+)"\), texture_size: \[(\d+), (\d+)\], json: include_bytes!\("([^"]+)"\) \},')
 def import_pack(source, clothes, target, engine=None, builtin=None):
+    if builtin:
+        gameplay = builtin / "src/gameplay.rs"
+        code = gameplay.read_text()
+        old = "Registrar, Text, TextContent};"
+        new = "Registrar, Text, text::TextContent};"
+        if code.count(old) + code.count(new) != 1:
+            raise ValueError("Unexpected Starling HUD imports")
+        gameplay.write_text(code.replace(old, new))
     with zipfile.ZipFile(source) as z, zipfile.ZipFile(clothes) as c:
         assert z.testzip() is None and c.testzip() is None
         assert len(z.namelist())==len(set(z.namelist()))

@@ -76,14 +76,19 @@ public final class AstraUpdateJob extends JobService {
             return null;
         } finally { h.disconnect(); }
     }
-    static void notifyAvailable(Context c, Release r) {
+    static synchronized void notifyAvailable(Context c, Release r) {
         NotificationManager nm=c.getSystemService(NotificationManager.class);
+        SharedPreferences prefs=c.getSharedPreferences("astra_updates", Context.MODE_PRIVATE);
+        if (!nm.areNotificationsEnabled() || prefs.getInt("announced",0)>=r.version) return;
+        NotificationChannel channel=nm.getNotificationChannel(CHANNEL);
+        if(channel==null || channel.getImportance()==NotificationManager.IMPORTANCE_NONE) return;
         Intent i=new Intent(c,AstraUpdateActivity.class);
         PendingIntent pi=PendingIntent.getActivity(c,ID,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         nm.notify(ID,new Notification.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentTitle("Astra Starling: atualização disponível")
             .setContentText("Nova versão compilada com JoJo integrado. Toque para atualizar.")
-            .setContentIntent(pi).setAutoCancel(true).build());
+            .setContentIntent(pi).setOnlyAlertOnce(true).setAutoCancel(true).build());
+        prefs.edit().putInt("announced",r.version).apply();
     }
     static void check(Context c) {
         try { Release r=latest(c); if(r!=null) notifyAvailable(c,r); }
