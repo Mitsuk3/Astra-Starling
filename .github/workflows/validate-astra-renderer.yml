@@ -1,0 +1,40 @@
+name: Validate Astra universal geometry
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/export_astra_models.py'
+      - 'tools/test_export_astra_models.py'
+      - 'tools/astra_renderer/**'
+      - 'tools/patch_astra_renderer.py'
+      - '.github/workflows/validate-astra-renderer.yml'
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unit tests and exact geometry conversion
+        run: |
+          python3 -m unittest discover -s tools -p 'test_*.py'
+          python3 tools/jojo_v012_rebuild.py mods/JoJo_Astra_Starling_V0.10_FONTE_NAO_COMPILADA.smod source-v012.smod
+          python3 tools/export_astra_models.py source-v012.smod universal-models.smod
+          cp universal-models.smod universal-models.hmod
+          python3 - <<'PY'
+          import json,zipfile
+          with zipfile.ZipFile('universal-models.smod') as z:
+              assert z.testzip() is None
+              m=json.loads(z.read('astra-renderer.json'))
+              assert m['models']==64
+              assert len(z.namelist())==65
+              print(m)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Astra-universal-geometry
+          path: universal-models.*
+          if-no-files-found: error

@@ -103,7 +103,7 @@ jobs:
           python3 tools/export_astra_models.py mods/JoJo_Astra_Starling_V0.12_FONTE_NAO_COMPILADA.smod universal-models.smod
           python3 tools/patch_astra_renderer.py upstream
           python3 tools/patch_astra_updater.py upstream "$((1000 + GITHUB_RUN_NUMBER))"
-          git -C upstream diff --check
+          git -C upstream diff --check -- packaging/android crates/sunrise-client-gameplay/src/game/modding/client_item_extensions.rs crates/sunrise-client-gameplay/src/game/modding/native_entity_renderers.rs
           git -C upstream add packaging/android crates/sunrise-client-gameplay/src/game/modding
           git -C upstream -c user.name="Astra CI" -c user.email="astra-ci@users.noreply.github.com" commit -m "Astra updater with verified Android installation"
       - name: Integrate JoJo using the existing built-in mod API

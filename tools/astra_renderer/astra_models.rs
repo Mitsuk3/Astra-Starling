@@ -113,3 +113,143 @@ mod tests {
         assert!(bake(serde_json::from_str(&data.replace("\"parent\":0","\"parent\":1")).unwrap()).is_err());
     }
 }
+
+
+// Entity bindings share the geometry schema with equipment. Only explicit non-vanilla
+// entity IDs are accepted; existing native renderers take priority.
+use mod_api::{BlockEntityDrawContext, EntityRenderState, EntityRenderer};
+use std::{collections::BTreeMap, sync::Arc};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EntityBindings { schema: u32, entities: Vec<EntityBinding> }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EntityBinding {
+    entity: String, model: String, sprite: String, scale: f32,
+    #[serde(default)] offset: [f32; 3],
+    #[serde(default)] idle: Option<Clip>,
+    #[serde(default)] walk: Option<Clip>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Clip { duration: f32, looping: bool, tracks: Vec<Track> }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Track { part: String, keys: Vec<Key> }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Key {
+    tick: f32,
+    #[serde(default)] position: [f32; 3],
+    #[serde(default)] rotation: [f32; 3],
+    #[serde(default)] scale_delta: [f32; 3],
+}
+impl Clip {
+    fn validate(&self, model: &ModelPart) -> bool {
+        let lookup = model.part_lookup();
+        let mut parts = HashSet::new();
+        number(self.duration) && self.duration > 0.0 && self.tracks.len() <= 128 &&
+        self.tracks.iter().all(|t| {
+            valid_component(&t.part) && parts.insert(t.part.as_str()) && lookup.get(&t.part).is_some()
+                && !t.keys.is_empty() && t.keys.len() <= 256
+                && t.keys.iter().all(|k| number(k.tick) && k.tick >= 0.0 && k.tick <= self.duration
+                    && k.position.into_iter().chain(k.rotation).chain(k.scale_delta).all(number)
+                    && k.scale_delta.iter().all(|&v| (-0.99..=8.0).contains(&v)))
+                && t.keys.windows(2).all(|w| w[0].tick < w[1].tick)
+        })
+    }
+    fn apply(&self, model: &mut ModelPart, time: f32) {
+        let time = if self.looping { time.rem_euclid(self.duration) } else { time.clamp(0.0, self.duration) };
+        let mut lookup = model.part_lookup_mut();
+        for track in &self.tracks {
+            let Some(part) = lookup.get_mut(&track.part) else { continue };
+            let upper = track.keys.partition_point(|k| k.tick <= time);
+            let a = &track.keys[upper.saturating_sub(1)];
+            let b = &track.keys[upper.min(track.keys.len()-1)];
+            let t = if b.tick > a.tick { ((time-a.tick)/(b.tick-a.tick)).clamp(0.0,1.0) } else { 0.0 };
+            let lerp = |a:[f32;3],b:[f32;3]| std::array::from_fn(|i| a[i]+(b[i]-a[i])*t);
+            part.offset_pos(lerp(a.position,b.position));
+            part.offset_rotation(lerp(a.rotation,b.rotation));
+            part.offset_scale(lerp(a.scale_delta,b.scale_delta));
+        }
+    }
+}
+struct DataEntityRenderer { model: ModelPart, binding: EntityBinding }
+impl EntityRenderer for DataEntityRenderer {
+    fn submit(&self, entity: &EntityRenderState, draw: &mut dyn BlockEntityDrawContext) -> Result<(),String> {
+        if !entity.age.is_finite() || !entity.yaw.is_finite() { return Err("invalid entity state".into()); }
+        let moving = entity.living.as_ref().is_some_and(|l| l.walk_animation_speed > 0.05);
+        let clip = if moving { self.binding.walk.as_ref().or(self.binding.idle.as_ref()) } else { self.binding.idle.as_ref() };
+        let mut animated;
+        let model = if let Some(clip) = clip {
+            animated = self.model.clone();
+            clip.apply(&mut animated, entity.age);
+            &animated
+        } else { &self.model };
+        draw.push();
+        draw.translate(self.binding.offset);
+        draw.rotate_about([0.0,1.0,0.0], 180.0-entity.yaw, [0.0;3]);
+        let s = self.binding.scale;
+        draw.scale([s,-s,-s]);
+        draw.translate([0.0,-1.501,0.0]);
+        let ok = draw.model_part(model,&self.binding.sprite,0xFFFFFF);
+        draw.pop();
+        if ok { Ok(()) } else { Err("Astra entity sprite missing".into()) }
+    }
+}
+pub(super) fn entity_renderers() -> BTreeMap<String, Arc<dyn EntityRenderer>> {
+    let mut output = BTreeMap::new();
+    let Some(directory) = std::env::var_os("ASTRA_UNIVERSAL_MODELS") else { return output };
+    let Some(path) = ["universal-models.smod","universal-models.hmod","universal-models.zip"].iter()
+        .map(|n| Path::new(&directory).join(n)).find(|p| p.is_file()) else { return output };
+    let result = (|| -> Result<EntityBindings,String> {
+        let f = File::open(&path).map_err(|e| e.to_string())?;
+        if f.metadata().map_err(|e| e.to_string())?.len() > MAX_ARCHIVE { return Err("archive too large".into()); }
+        let mut z = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
+        let entry = match z.by_name("astra-entities.json") {
+            Ok(e) => e,
+            Err(zip::result::ZipError::FileNotFound) => return Ok(EntityBindings{schema:1,entities:vec![]}),
+            Err(e) => return Err(e.to_string()),
+        };
+        if entry.size() > MAX_JSON { return Err("entity bindings too large".into()); }
+        let mut data=Vec::new();
+        entry.take(MAX_JSON+1).read_to_end(&mut data).map_err(|e| e.to_string())?;
+        if data.len() as u64 > MAX_JSON { return Err("entity bindings too large".into()); }
+        serde_json::from_slice(&data).map_err(|e| e.to_string())
+    })();
+    let spec = match result {
+        Ok(spec) if spec.schema==1 && spec.entities.len()<=128 => spec,
+        Ok(_) => { log::warn!("Astra: unsupported entity schema or count"); return output; },
+        Err(e) => { log::warn!("Astra entity bindings: {e}"); return output; },
+    };
+    let mut budget=0usize;
+    for binding in spec.entities {
+        if binding.entity.starts_with("minecraft:") || resource_name(&binding.entity).is_none()
+            || resource_name(&binding.sprite).is_none() || !number(binding.scale)
+            || !(0.01..=8.0).contains(&binding.scale) || !binding.offset.into_iter().all(|v| number(v)&&v.abs()<=16.0)
+            || output.contains_key(&binding.entity) { continue; }
+        let Some(entry)=resource_name(&binding.model) else { continue };
+        let Ok(Some(model))=read_model(&path,&entry) else { continue };
+        if binding.idle.as_ref().is_some_and(|c| !c.validate(&model)) || binding.walk.as_ref().is_some_and(|c| !c.validate(&model)) { continue; }
+        fn faces(m:&ModelPart)->usize { m.polygons.len()+m.children().map(|(_,p)| faces(p)).sum::<usize>() }
+        budget=budget.saturating_add(faces(&model));
+        if budget>120_000 { break; }
+        let id=binding.entity.clone();
+        output.insert(id,Arc::new(DataEntityRenderer{model,binding}) as Arc<dyn EntityRenderer>);
+    }
+    output
+}
+#[cfg(test)]
+mod animation_tests {
+    use super::*;
+    #[test] fn interpolation() {
+        let mut model=MeshDefinition::new();
+        model.add_or_replace_child(model.root(),"head",CubeListBuilder::create(),PartPose::ZERO);
+        let mut model=LayerDefinition::create(model,64,64).bake_root();
+        let clip:Clip=serde_json::from_str(r#"{"duration":20,"looping":true,"tracks":[{"part":"head","keys":[{"tick":0},{"tick":10,"rotation":[0,2,0]},{"tick":20}]}]}"#).unwrap();
+        assert!(clip.validate(&model));
+        clip.apply(&mut model,5.0);
+        assert!((model.get_child("head").unwrap().y_rot-1.0).abs()<0.001);
+    }
+}

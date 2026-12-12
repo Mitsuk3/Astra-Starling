@@ -31,3 +31,13 @@ change(java,"        loadGame();",'''        try {
             android.util.Log.w("AstraRenderer", "Could not set model directory", e);
         }
         loadGame();''')
+
+entity=root/"crates/sunrise-client-gameplay/src/game/modding/native_entity_renderers.rs"
+change(entity,"use super::native_block_entity_draw::{BlockEntityDraw, LevelLight};",'''use super::native_block_entity_draw::{BlockEntityDraw, LevelLight};
+#[path = "astra_models.rs"]
+mod astra_models;''')
+change(entity,"        let registered = REGISTERED.get().unwrap_or(&NO_RENDERERS);",'''        let mut astra_registered = REGISTERED.get().unwrap_or(&NO_RENDERERS).clone();
+        for (id, renderer) in astra_models::entity_renderers() {
+            astra_registered.entry(id).or_insert_with(|| RegisteredEntityRenderer::new(renderer, None));
+        }
+        let registered = &astra_registered;''')
