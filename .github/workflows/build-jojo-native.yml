@@ -1,0 +1,175 @@
+name: Build Astra Starling + JoJo native ARM64
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'mods/JoJo_Astra_Starling_V0.10_FONTE_NAO_COMPILADA.smod'
+permissions:
+  contents: read
+concurrency:
+  group: astra-jojo-arm64-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require the exact JoJo source package
+        run: test -f mods/JoJo_Astra_Starling_V0.10_FONTE_NAO_COMPILADA.smod
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Checkout Starling 0.9.2 and patch local imports
+        run: |
+          git clone --depth 1 --branch v0.9.2 https://github.com/starling-client/starling.git upstream
+          python3 tools/patch_import.py upstream
+          python3 - <<'PY'
+          from pathlib import Path
+          def change(path, old, new):
+              p = Path("upstream") / path
+              s = p.read_text()
+              assert s.count(old) == 1, (path, old)
+              p.write_text(s.replace(old, new, 1))
+          change("packaging/android/build_apk.py", 'APPLICATION_ID = "io.github.juanluci.starling"', 'APPLICATION_ID = "io.github.mitsuk3.astrastarling"')
+          change("packaging/android/build_apk.py", 'LABEL = "Starling"', 'LABEL = "Astra Starling"')
+          change("packaging/android/java/io/github/juanluci/starling/StarlingActivity.java", 'id.endsWith(".dev") ? "StarlingDev"', 'id.endsWith(".dev") ? "AstraStarling"')
+          PY
+          git -C upstream diff --check
+          git -C upstream rev-parse HEAD > upstream-commit.txt
+          git -C upstream diff > astra-v001.patch
+          git -C upstream add -u
+          git -C upstream -c user.name="Astra CI" -c user.email="astra-ci@users.noreply.github.com" commit -m "Astra V0.01: local import limits and test identity"
+          git -C upstream rev-parse HEAD > astra-build-commit.txt
+          git -C upstream archive --format=tar.gz --prefix=astra-starling-source/ -o "$GITHUB_WORKSPACE/astra-starling-source.tar.gz" HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astra-jojo-base-source
+          path: |
+            astra-starling-source.tar.gz
+            astra-v001.patch
+            upstream-commit.txt
+            astra-build-commit.txt
+          if-no-files-found: error
+      - name: Install pinned Android tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;35.0.0" "platforms;android-36" "ndk;28.2.13676358"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+      - name: Install pinned Rust and cargo-ndk
+        working-directory: upstream
+        run: |
+          bash tools/ci/rustup_install.sh --profile minimal --component rust-src --target aarch64-linux-android
+          cargo install cargo-ndk --version 3.5.4 --locked
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: upstream -> target
+          shared-key: astra-arm64-v001
+          cache-on-failure: true
+      - name: Stage game for native mod support
+        working-directory: upstream
+        run: |
+          staged=$(python3 tools/prebuilt_game.py stage "$RUNNER_TEMP/staging" --widen | tail -1)
+          rsync -a --delete --exclude .git --exclude target "$staged/" ./
+          test -f functions.json
+          test -f internals.json
+          test -f loops.json
+          grep -F 'APPLICATION_ID = "io.github.mitsuk3.astrastarling"' packaging/android/build_apk.py
+          grep -F 'id.endsWith(".dev") ? "AstraStarling"' packaging/android/java/io/github/juanluci/starling/StarlingActivity.java
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path("crates/sunrise-client/src/ha_launcher/content_files.rs").read_text()
+          assert "Sunrise mod exceeds 32 MiB" not in s
+          assert "kind == Kind::Mods && total > 64 << 20" not in s
+          assert "astra_accepts_content_mod_over_64_mib" in s
+          assert "MAX_INPUT: u64 = 256 << 20" in s
+          assert "MAX_EXPANDED: u64 = 512 << 20" in s
+          PY
+      - name: Integrate JoJo using the existing built-in mod API
+        working-directory: upstream
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile, tomllib, re, hashlib, os
+          root = Path.cwd()
+          source = Path(os.environ["GITHUB_WORKSPACE"]) / "mods/JoJo_Astra_Starling_V0.10_FONTE_NAO_COMPILADA.smod"
+          dest = root / "extras/mods/jojo_astra"
+          assert not dest.exists(), dest
+          dest.mkdir(parents=True)
+          with zipfile.ZipFile(source) as z:
+              assert z.testzip() is None
+              names = z.namelist()
+              assert len(names) == len(set(names)) == 1953, len(names)
+              for info in z.infolist():
+                  p = Path(info.filename)
+                  assert not p.is_absolute() and ".." not in p.parts and "\\" not in info.filename and not info.is_dir(), info.filename
+                  out = dest / p
+                  out.parent.mkdir(parents=True, exist_ok=True)
+                  out.write_bytes(z.read(info))
+          manifest_path = dest / "sunrise-mod.toml"
+          original = manifest_path.read_text()
+          parsed = tomllib.loads(original)
+          assert parsed["id"] == "jojomod" and parsed["version"] == "0.0.10"
+          assert "native" in parsed and set(parsed["native"]) == {"game", "sunrise"}
+          manifest = original.split("\n[native]", 1)[0].rstrip() + "\nbuiltin = true\ndefault_enabled = true\n"
+          assert tomllib.loads(manifest)["builtin"]
+          manifest_path.write_text(manifest)
+          cargo = dest / "Cargo.toml"
+          old = cargo.read_text()
+          assert old.count('path = ".sunrise/sdk/api/crates/sunrise-mod-api"') == 1
+          cargo.write_text(old.replace('path = ".sunrise/sdk/api/crates/sunrise-mod-api"', 'path = "../../../crates/sunrise-mod-api"'))
+          lib = dest / "src/lib.rs"
+          old = lib.read_text()
+          assert "struct JojoArmor" in old
+          assert len(re.findall(r"Entry \{ item:", (dest / "src/models.rs").read_text())) == 64
+          lib.write_text(old + '\npub const MANIFEST_TOML: &str = include_str!("../sunrise-mod.toml");\npub fn mod_hooks() -> Box<dyn mod_api::Hooks> { Box::new(JojoArmor::default()) }\n')
+          def change(path, old, new):
+              p = root / path
+              s = p.read_text()
+              assert s.count(old) == 1, (path, old)
+              p.write_text(s.replace(old, new, 1))
+          cargo_root = root / "Cargo.toml"
+          if '"extras/mods/*"' not in cargo_root.read_text() and '"extras/mods/jojo_astra"' not in cargo_root.read_text():
+              change("Cargo.toml", "members = [\n", 'members = [\n    "extras/mods/jojo_astra",\n')
+          change("crates/sunrise-android/Cargo.toml", 'starling-pad-bridge = { path = "../starling-pad-bridge" }', 'starling-pad-bridge = { path = "../starling-pad-bridge" }\njojo_armor_native = { path = "../../extras/mods/jojo_astra" }')
+          change("crates/sunrise-android/build.rs", 'const BUILTINS: [&str; 3] = ["inventory", "jei", "controllers"];', 'const BUILTINS: [&str; 4] = ["inventory", "jei", "controllers", "jojo_astra"];')
+          change("crates/sunrise-client/src/android_lib.rs", 'const BUILTINS: &[sunrise_mod_host::BuiltInMod] = &[', 'const BUILTINS: &[sunrise_mod_host::BuiltInMod] = &[\n    sunrise_mod_host::BuiltInMod {\n        manifest_toml: jojo_armor_native::MANIFEST_TOML,\n        hooks: jojo_armor_native::mod_hooks,\n    },')
+          print("JoJo source sha256:", hashlib.sha256(source.read_bytes()).hexdigest())
+          print("64 model entries, original assets and data retained; native built-in registration added")
+          PY
+          git add crates/sunrise-android/Cargo.toml crates/sunrise-android/build.rs crates/sunrise-client/src/android_lib.rs Cargo.toml extras/mods/jojo_astra
+          git -c user.name="Astra CI" -c user.email="astra-ci@users.noreply.github.com" commit -m "Integrate JoJo V0.10 as a native built-in"
+          git rev-parse HEAD > "$GITHUB_WORKSPACE/jojo-build-commit.txt"
+      - name: Prepare native mod SDK libraries
+        working-directory: upstream
+        run: python3 tools/android_native_sdk.py prepare
+      - name: Build personal test APK
+        working-directory: upstream
+        env:
+          RUSTFLAGS: '-C prefer-dynamic'
+          CARGO_BUILD_JOBS: '2'
+        run: python3 packaging/android/build_apk.py --abi arm64-v8a --profile quick --dev
+      - name: Verify and collect APK
+        run: |
+          mkdir -p dist
+          apk=$(find upstream/target/android -maxdepth 1 -name 'starling-dev-*-arm64-v8a.apk' -print -quit)
+          test -n "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$apk" > dist/apk-info.txt
+          cat dist/apk-info.txt
+          grep -F "package: name='io.github.mitsuk3.astrastarling.dev'" dist/apk-info.txt
+          grep -F "arm64-v8a" dist/apk-info.txt
+          cp "$apk" dist/Astra-Starling-JoJo-V0.10-arm64-v8a.apk
+          cp jojo-build-commit.txt dist/
+          cp mods/JoJo_Astra_Starling_V0.10_FONTE_NAO_COMPILADA.smod dist/
+          cp mods/JoJo_Astra_Starling_V0.10_FONTE_NAO_COMPILADA.smod dist/JoJo_Astra_Starling_V0.10_FONTE_NAO_COMPILADA.hmod
+          (cd dist && sha256sum *.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Astra-Starling-JoJo-V0.10-arm64-v8a
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
