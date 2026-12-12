@@ -51,6 +51,9 @@ def import_pack(source, clothes, target, engine=None, builtin=None):
                     dest.parent.mkdir(parents=True,exist_ok=True)
                     dest.write_bytes(z.read(src))
         assert stats=={"stand":71,"npc":8,"effect":9},stats
+        if builtin:
+            from astra_summons import install
+            install(builtin, bindings)
         for n in z.namelist():
             if n.startswith("assets/jojo_starling/credits/"):
                 files[n]=z.read(n)
