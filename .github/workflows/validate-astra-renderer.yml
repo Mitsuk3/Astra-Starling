@@ -8,6 +8,7 @@ on:
       - 'tools/astra_renderer/**'
       - 'tools/import_jjr1.py'
       - 'tools/astra_summons.py'
+      - 'tools/astra_powers.py'
       - 'tools/test_astra_summons.py'
       - 'tools/audit_astra_v12.py'
       - 'tools/patch_astra_renderer.py'
@@ -41,7 +42,10 @@ jobs:
         run: |
           git clone https://github.com/Mitsuk3/JoJo-Starling.git jojo-original
           git -C jojo-original checkout --detach 80ba8adc3e55d4aa997ced51344c5611dcfda0b5
-          python3 tools/import_jjr1.py jojo-original/JoJo_Starling_V0.17_Renderer_Fonte_Nativa.hmod universal-models.smod universal-combined.smod --engine jjr1-core
+          unzip -q source-v012.smod -d staged
+          python3 tools/import_jjr1.py jojo-original/JoJo_Starling_V0.17_Renderer_Fonte_Nativa.hmod universal-models.smod universal-combined.smod --engine jjr1-core --builtin staged
+          grep -F 'text::TextContent' staged/src/gameplay.rs
+          (cd staged && zip -qr ../astra-server-data.zip data/jojomod/function/astra data/jojomod/tags/entity_type)
           cat tools/astra_renderer/jjr1_limits.rs >> jjr1-core/mod.rs
           cat tools/astra_renderer/jjr1_clip_audit.rs >> jjr1-core/mod.rs
           rustc --edition=2024 --test jjr1-core/mod.rs -o jjr1-tests
@@ -56,4 +60,5 @@ jobs:
             universal-models.*
             model-audit.json
             animation-audit.txt
+            astra-server-data.zip
           if-no-files-found: error

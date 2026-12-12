@@ -13,7 +13,7 @@ def import_pack(source, clothes, target, engine=None, builtin=None):
         new = "Registrar, Text, text::TextContent};"
         if code.count(old) + code.count(new) != 1:
             raise ValueError("Unexpected Starling HUD imports")
-        gameplay.write_text(code.replace(old, new))
+        gameplay.write_text(code.replace(old, new).replace("ACT {}t", "Recarga {}t"))
     with zipfile.ZipFile(source) as z, zipfile.ZipFile(clothes) as c:
         assert z.testzip() is None and c.testzip() is None
         assert len(z.namelist())==len(set(z.namelist()))
@@ -52,8 +52,10 @@ def import_pack(source, clothes, target, engine=None, builtin=None):
                     dest.write_bytes(z.read(src))
         assert stats=={"stand":71,"npc":8,"effect":9},stats
         if builtin:
-            from astra_summons import install
+            from astra_summons import install, mapping
+            import astra_powers
             install(builtin, bindings)
+            astra_powers.install(builtin, mapping((builtin/"src/catalog.rs").read_text(), bindings))
         for n in z.namelist():
             if n.startswith("assets/jojo_starling/credits/"):
                 files[n]=z.read(n)

@@ -44,3 +44,24 @@ change(entity,"        let registered = REGISTERED.get().unwrap_or(&NO_RENDERERS
         let registered = &astra_registered;''')
 
 shutil.copyfile(here/"astra_renderer"/"astra_jjr1_adapter.rs",engine.parent/"astra_jjr1_adapter.rs")
+mob=engine.parent/"native_mob_draw.rs"
+change(mob,"    mod_api::__private::built::EntityRenderState {",
+       "    let mut astra_state: EntityRenderState = mod_api::__private::built::EntityRenderState {")
+change(mob,'''        equipment,
+    }
+    .into()
+}''','''        equipment,
+    }
+    .into();
+    if m.kind.id.starts_with("jojo_starling:") &&
+       (m.is_swinging() || m.custom_name.as_deref() == Some("Astra · Ataque")) {
+        astra_state.set_render_data(super::native_entity_renderers::astra_strike_key(), true);
+    }
+    astra_state
+}''')
+entity.write_text(entity.read_text()+'''
+pub(super) fn astra_strike_key() -> &'static mod_api::RenderDataKey<bool> {
+    static KEY: OnceLock<mod_api::RenderDataKey<bool>> = OnceLock::new();
+    KEY.get_or_init(|| mod_api::RenderDataKey::new(mod_api::Identifier::parse("jojomod:strike").unwrap()))
+}
+''')

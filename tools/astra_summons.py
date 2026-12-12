@@ -26,7 +26,7 @@ def install(root, bindings):
         old=p.read_text().rstrip()
         if lines[0] not in old.splitlines():
             p.write_text(old+"\n"+"\n".join(lines)+"\n")
-    append("load",["scoreboard objectives add "+n+" dummy" for n in ("a_owner","a_form","a_live","a_retry")])
+    append("load",["scoreboard objectives add "+n+" dummy" for n in ("a_owner","a_form","a_live","a_retry","a_flash")])
     # Server functions run serially. Snapshot one owner per invocation. No nearest-player lookup.
     write("bind",[
         'data merge entity @s {NoAI:1b,NoGravity:1b,Silent:1b,Invulnerable:1b,PersistenceRequired:1b,CanPickUpLoot:0b,DeathLootTable:"minecraft:empty"}',
@@ -37,6 +37,8 @@ def install(root, bindings):
         'scoreboard players set #found a_live 1'])
     write("candidate",['execute if score #found a_live matches 0 run function jojomod:astra/physical/follow'])
     write("follow",[
+        'execute if score @s a_flash matches 1 run data remove entity @s CustomName',
+        'execute if score @s a_flash matches 1.. run scoreboard players remove @s a_flash 1',
         'tp @s ^0.85 ^0.2 ^-0.85 ~ ~',
         'scoreboard players set @s a_live 1',
         'scoreboard players set #found a_live 1'])

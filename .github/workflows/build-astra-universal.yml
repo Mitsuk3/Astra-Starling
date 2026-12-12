@@ -9,6 +9,7 @@ on:
       - 'tools/astra_renderer/**'
       - 'tools/import_jjr1.py'
       - 'tools/astra_summons.py'
+      - 'tools/astra_powers.py'
       - 'tools/test_astra_summons.py'
       - 'tools/patch_astra_renderer.py'
       - 'tools/export_astra_models.py'

@@ -21,7 +21,7 @@ impl QuadSink for Sink<'_>{
         if self.draw.quad(self.sprite,corners,uv,0xFFFFFF){Ok(())}else{Err("Astra JJR1 draw failed".into())}
     }
 }
-struct Renderer{model:Model,sprite:String,animators:Mutex<HashMap<u32,(i64,Animator)>>}
+struct Renderer{model:Model,sprite:String,animators:Mutex<HashMap<u32,(i64,Animator,Option<f32>)>>}
 impl EntityRenderer for Renderer{
     fn submit(&self,entity:&EntityRenderState,draw:&mut dyn BlockEntityDrawContext)->Result<(),String>{
         let seconds=entity.age/20.0;
@@ -31,13 +31,25 @@ impl EntityRenderer for Renderer{
         let pose={
             let now=draw.game_time();
             let mut states=self.animators.lock().map_err(|_|"animation lock")?;
-            states.retain(|_,(last,_)|now>=*last && now.saturating_sub(*last)<=1200);
+            states.retain(|_,(last,_,_)|now>=*last && now.saturating_sub(*last)<=1200);
             if states.len()>=512&&!states.contains_key(&entity.id){
-                if let Some(old)=states.iter().min_by_key(|(_, (last,_))|*last).map(|(id,_)|*id){states.remove(&old);}
+                if let Some(old)=states.iter().min_by_key(|(_, (last,_,_))|*last).map(|(id,_)|*id){states.remove(&old);}
             }
-            let (last,animator)=states.entry(entity.id).or_default();
+            let (last,animator,strike)=states.entry(entity.id).or_default();
             *last=now;
-            animator.update(&self.model,seconds,speed,event.as_ref())?
+            if entity.render_data(super::astra_strike_key()) == Some(&true) {
+                if strike.is_none_or(|t|t>seconds){*strike=Some(seconds);}
+            } else {*strike=None;}
+            let visual=event.or_else(||{
+                let (clip,start,duration)=if let Some(t)=*strike {
+                    (self.model.first_clip(&["light","combo_punch","rekka1","barrage","heavy"]),t,0.6)
+                } else if seconds<0.65 && self.model.has_clip("summon") {
+                    ("summon",0.0,0.65)
+                } else {return None};
+                if clip.is_empty() || seconds>=start+duration{return None}
+                Some(ActionEvent{entity:entity.id,sequence:u64::from(start.to_bits()),start_age:start,duration,clip:clip.into()})
+            });
+            animator.update(&self.model,seconds,speed,visual.as_ref())?
         };
         draw.push();
         if let Some(l)=&entity.living{draw.rotate_about([0.,1.,0.],-l.body_rot,[0.;3]);draw.scale([l.scale*l.age_scale;3]);}
@@ -88,8 +100,11 @@ pub(super) fn renderers()->BTreeMap<String,Arc<dyn EntityRenderer>>{
                 if bytes.len()>32*1024*1024{return Err("JJR1 pack too large".into())}
                 load(&bytes)
             })();
-            match external {Ok(entries)=>base.extend(entries),Err(e)=>log::warn!("Astra JJR1 external: {e}; keeping originals")}
-            break
+            match external {
+                Ok(entries) if !entries.is_empty()=>{base.extend(entries);break},
+                Ok(_)=>continue,
+                Err(e)=>log::warn!("Astra JJR1 external: {e}; trying next archive")
+            }
         }
     }
     base

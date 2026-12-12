@@ -1,9 +1,33 @@
 import unittest
+import astra_powers
 import tempfile
 from pathlib import Path
 from astra_summons import mapping, install
 
 class Summons(unittest.TestCase):
+    def test_power_selection_obeys_original_slots(self):
+        catalog = '''(1, "King Crimson", &["Invocar / recolher", "Apagar o tempo", "Ataque do Stand"]),
+        (9, "Crazy Diamond", &["Ataque do Stand"]),
+        (68, "The World Over Heaven", &["Invocar / recolher", "Restaurar energia", "Ataque do Stand"]),'''
+        self.assertEqual(list(astra_powers.routes(catalog,{1,68})),
+                         [(1,3,"strike"),(68,2,"recharge"),(68,3,"strike")])
+
+    def test_power_cost_and_targets(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            (root/"src").mkdir()
+            (root/"src/catalog.rs").write_text('(1, "King Crimson", &["Ataque do Stand"]),')
+            p=root/"data/jojomod/function/astra"
+            p.mkdir(parents=True)
+            a=p/"ability.mcfunction"
+            a.write_text("execute if score @s jold matches 0 run tellraw @s {}")
+            astra_powers.install(root,{1})
+            astra_powers.install(root,{1})
+            self.assertEqual(a.read_text().count("powers/dispatch"),1)
+            self.assertIn("jcdact matches 0 if score @s jenergy matches 6..",(p/"powers/strike.mcfunction").read_text())
+            for line in (p/"powers/strike_cast.mcfunction").read_text().splitlines():
+                if "run damage" in line:
+                    self.assertIn("type=#jojomod:targets,tag=!astra_bound,sort=nearest,limit=1",line)
     def test_special_and_alias(self):
         catalog = '\n'.join(f'    ({i}, "{name}", &[]),' for i,name in
             [(5,"Gold Experience Requiem"),(13,"C-Moon"),(59,"Anubis"),(46,"Mr President"),(11,"The Emperor"),(9,"Crazy Diamond")])
