@@ -2,7 +2,7 @@
 set -euo pipefail
 pkg=io.github.mitsuk3.astrastarling.dev
 mkdir -p captures
-trap 'adb logcat -d -t 1500 > captures/logcat.txt || true; grep -Ei "fatal exception|fatal signal|unsatisfiedlinkerror|panicked at|E AndroidRuntime|vulkan.*failed" captures/logcat.txt | tail -30 || true' EXIT
+trap 'adb logcat -d | grep -v " MESA " | tail -5000 > captures/logcat.txt || true; grep -Ei "fatal exception|fatal signal|unsatisfiedlinkerror|panicked at|E AndroidRuntime|vulkan.*failed" captures/logcat.txt | tail -30 || true' EXIT
 adb shell getprop ro.product.cpu.abilist | tee captures/abi.txt
 adb shell wm size 720x1280
 adb shell wm density 300
@@ -92,8 +92,30 @@ if tesseract captures/09.png stdout --psm 11 2>/dev/null | grep -Eiq 'Java 25|SI
   test -f "local-mc/$server"
   desktop/target/debug/sunrise-prepare --root "$PWD/desktop" --prepare --complete --minecraft-dir "$PWD/local-mc" --server-jar "$PWD/local-mc/$server" --output "$PWD/prepared"
   test -s prepared/sunrise-resources.json
+  # Include the same pinned control overlays as Starling's Android preparer.
+  python3 - <<'PYCONTROLS'
+import hashlib,json,urllib.request,pathlib,concurrent.futures
+manifest=json.load(open("desktop/packaging/android/bedrock-controls.json"))
+target=pathlib.Path("prepared/assets/minecraft/textures/gui/bedrock")
+def fetch(row):
+    p=pathlib.Path(row["path"])
+    assert ".." not in p.parts and not p.is_absolute()
+    src="LICENSE.md" if row["path"]=="LICENSE.md" else "resource_pack/textures/"+row["source"]
+    url="https://raw.githubusercontent.com/Mojang/bedrock-samples/"+manifest["revision"]+"/"+src
+    with urllib.request.urlopen(url,timeout=30) as resp:
+        data=resp.read(row["size"]+1)
+    assert len(data)==row["size"] and hashlib.sha256(data).hexdigest()==row["sha256"]
+    (target/p).parent.mkdir(parents=True,exist_ok=True)
+    (target/p).write_bytes(data)
+with concurrent.futures.ThreadPoolExecutor(6) as pool:
+    list(pool.map(fetch,manifest["files"]))
+PYCONTROLS
   adb shell run-as "$pkg" mkdir -p "$root/resources"
   tar -cf - -C prepared . | adb shell -T run-as "$pkg" tar -xf - -C "$root/resources"
+  adb shell run-as "$pkg" ls -l "$root/resources/sunrise-resources.json"
+  # Retain raw inputs separately, just as if importing a desktop resource folder.
+  adb shell run-as "$pkg" mv "$mc" "$root/minecraft.from-desktop"
+  adb logcat -c
   adb shell am start -W -n "$pkg/io.github.juanluci.starling.LauncherActivity"
   sleep 18
   capture 10
@@ -102,4 +124,24 @@ if tesseract captures/09.png stdout --psm 11 2>/dev/null | grep -Eiq 'Java 25|SI
   capture 11
   sleep 60
   capture 12
+  adb shell run-as "$pkg" ls "$root/resources" | head -30 || true
+  adb logcat -d | grep -iE 'jojo|failed to load|sunrise:|prepar.*resource|ast(ra|rajojo)' | grep -v ' MESA ' | cut -c1-240 | tail -35 || true
+  if tesseract captures/12.png stdout --psm 11 2>/dev/null | grep -Eiq 'single[ ]?player'; then
+    pt=$(tesseract captures/12.png stdout --psm 11 tsv 2>/dev/null | awk 'tolower($12)=="singleplayer" {print int($7+$9/2),int($8+$10/2)}' | head -1)
+    if [[ -n "$pt" ]]; then
+      read -r x y <<< "$pt"
+      adb shell input tap "$x" "$y"
+      sleep 20
+      capture 13
+      pt=$(tesseract captures/13.png stdout --psm 11 tsv 2>/dev/null | awk 'tolower($12)=="create" && $8>400 {print int($7+$9/2),int($8+$10/2)}' | head -1)
+      if [[ -n "$pt" ]]; then
+        read -r x y <<< "$pt"
+        adb shell input tap "$x" "$y"
+        sleep 90
+        capture 14
+        sleep 60
+        capture 15
+      fi
+    fi
+  fi
 fi
