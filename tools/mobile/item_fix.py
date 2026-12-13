@@ -140,11 +140,11 @@ def install(stage):
             'consume_seconds':0.15,'animation':'none','has_consume_particles':False
         }
         arrow.write_text(json.dumps(obj,indent=2)+'\n')
-        event=root/'advancement/astra/stand_arrow_use.json'
+        event=root/'advancement/astra/stand_arrow.json'
         event.parent.mkdir(parents=True,exist_ok=True)
         event.write_text(json.dumps({'criteria':{'use':{'trigger':'minecraft:consume_item','conditions':{'item':{'items':'jojomod:stand_arrow'}}}},'rewards':{'function':'jojomod:astra/item_use/native_arrow'}},indent=2)+'\n')
         put('item_use/native_arrow',[
-            'advancement revoke @s only jojomod:astra/stand_arrow_use',
+            'advancement revoke @s only jojomod:astra/stand_arrow',
             'function jojomod:astra/init_player',
             'scoreboard players set @s aui_ok 0',
             'execute if score @s aui_lock matches 0 if score @s jstand matches 0 unless entity @s[gamemode=spectator] run scoreboard players set @s aui_ok 1',
