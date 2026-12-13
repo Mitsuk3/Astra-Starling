@@ -7,6 +7,9 @@ on:
       - 'tools/test_export_astra_models.py'
       - 'tools/astra_renderer/**'
       - 'tools/import_jjr1.py'
+      - 'tools/astra_pose_fix.py'
+      - 'tools/test_astra_pose_fix.py'
+      - 'tools/stand_pose_audit.rs'
       - 'tools/astra_summons.py'
       - 'tools/astra_powers.py'
       - 'tools/test_astra_summons.py'
@@ -64,12 +67,14 @@ jobs:
           test "$(grep -c 'if score @s jslot' staged/data/jojomod/function/astra/powers/dispatch.mcfunction)" = 61
           grep -F 'text::TextContent' staged/src/gameplay.rs
           (cd staged && zip -qr ../astra-server-data.zip data/jojomod/function/astra data/jojomod/tags/entity_type)
+          python3 tools/audit_astra_v12.py jojo-original/JoJo_Starling_V0.17_Renderer_Fonte_Nativa.hmod source-v012.smod universal-combined.smod source-model-audit.json
+          python3 tools/astra_pose_fix.py universal-combined.smod universal-models.smod jjr1-core
+          unzip -p universal-models.smod astra-jjr1.json > model-audit.json
+          cat tools/stand_pose_audit.rs >> jjr1-core/mod.rs
           cat tools/astra_renderer/jjr1_limits.rs >> jjr1-core/mod.rs
           cat tools/astra_renderer/jjr1_clip_audit.rs >> jjr1-core/mod.rs
           rustc --edition=2024 --test jjr1-core/mod.rs -o jjr1-tests
           ./jjr1-tests --nocapture | tee animation-audit.txt
-          python3 tools/audit_astra_v12.py jojo-original/JoJo_Starling_V0.17_Renderer_Fonte_Nativa.hmod source-v012.smod universal-combined.smod model-audit.json
-          mv universal-combined.smod universal-models.smod
           cp universal-models.smod universal-models.hmod
       - name: Lint 26.3 command paths, registries and function references
         run: |
@@ -89,6 +94,7 @@ jobs:
           name: Astra-universal-geometry
           path: |
             universal-models.*
+            source-model-audit.json
             model-audit.json
             animation-audit.txt
             astra-server-data.zip

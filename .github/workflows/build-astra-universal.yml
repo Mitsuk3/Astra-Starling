@@ -8,6 +8,7 @@ on:
       - 'tools/astra_android/**'
       - 'tools/astra_renderer/**'
       - 'tools/import_jjr1.py'
+      - 'tools/astra_pose_fix.py'
       - 'tools/astra_summons.py'
       - 'tools/astra_powers.py'
       - 'tools/astra_vehicles.py'
@@ -175,7 +176,7 @@ jobs:
           p=upstream/crates/sunrise-client-gameplay/src/game/modding
           python3 tools/import_jjr1.py jojo-original/JoJo_Starling_V0.17_Renderer_Fonte_Nativa.hmod universal-models.smod universal-combined.smod --engine "$p/astra_jjr1" --builtin upstream/extras/mods/jojo_astra
           cat tools/astra_renderer/jjr1_limits.rs >> "$p/astra_jjr1/mod.rs"
-          mv universal-combined.smod universal-models.smod
+          python3 tools/astra_pose_fix.py universal-combined.smod universal-models.smod "$p/astra_jjr1"
           cp universal-models.smod "$p/astra_jjr1_default.zip"
           grep -F 'namespaces = ["jcraft_additions", "mca", "jojo_starling"]' upstream/extras/mods/jojo_astra/sunrise-mod.toml
           git -C upstream add crates/sunrise-client-gameplay/src/game/modding extras/mods/jojo_astra
