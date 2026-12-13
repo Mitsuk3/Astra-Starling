@@ -1,6 +1,6 @@
 # Inventário de animações da V1.2
 
-[A auditoria da versão 5075c59](https://github.com/Mitsuk3/Astra-Starling/actions/runs/49031598281) leu os 88 modelos e amostrou 448 clipes na CPU. A tabela cruza os nomes originais com o catálogo do servidor. Um traço indica ausência de rota ou clipe. A coluna de golpe mostra a primeira opção compatível com o ataque implementado. As demais animações ainda precisam de eventos próprios para tocar em jogo.
+[A auditoria da versão 1009](https://github.com/Mitsuk3/Astra-Starling/actions/runs/49059981660) leu os 88 modelos e amostrou 448 clipes na CPU. A tabela cruza os nomes originais com o catálogo do servidor. Um traço indica ausência de rota ou clipe. A coluna de golpe mostra a primeira opção compatível com o ataque implementado. A [barra de poderes](BARRA_1009.md) identifica os 12 slots de barragem. A animação usa o clipe barrage ou poison_barrage do próprio modelo. Os outros clipes disponíveis ainda precisam de ligação com seus eventos.
 
 | Modelo | ID físico | Slot de ataque | Clipe de golpe | Clipes originais |
 |---|---:|---:|---|---|
@@ -78,7 +78,7 @@
 | `tusk_act_1` | 24 | — | — | idle, nail_shot, nail_wheel, pose2, summon, toe_shot |
 | `tusk_act_2` | 25 | — | — | idle, nail_shot, spinning_nail_charge, spinning_nail_release, summon, toe_shot, turntable |
 | `tusk_act_3` | 26 | — | — | barrage, hand_hole, heavy, idle, nail_shot, pose, summon, void_shot, vortex, wormhole_shoot, wormhole_teleport |
-| `tusk_act_4` | 27 | — | — | barrage, block, circle_charge, cleave, first_summon, golden_spin, golden_spin_ltbeat, golden_spin_ltbreak, golden_spin_regular, golden_spin_shoot, heavy, idle, infinite_pursuit, infinite_pursuit_ground, infinite_pursuit_hit, item_hold, itemthrow, itemthrow_charge, joerking, jump, light_followup, linked_tusk_act_4_infinite_pursuit_infinite_pursuit_ground, linked_tusk_path_spatial_nail_block, linked_tusk_path_spatial_nail_idle, linked_tusk_path_spatial_nail_start, linked_tusk_path_voidshot_block, linked_tusk_path_voidshot_idle, linked_tusk_path_voidshot_start, pummel, spatial_nail, spatial_nail_hit, spatial_nail_idle, spatial_nail_start, spin, spin_2, spiral_punch, stab, summon, uppercut, wormhole_charge, wormhole_charge_hit, wormhole_charge_teleport |
+| `tusk_act_4` | 27 | 3 | heavy | barrage, block, circle_charge, cleave, first_summon, golden_spin, golden_spin_ltbeat, golden_spin_ltbreak, golden_spin_regular, golden_spin_shoot, heavy, idle, infinite_pursuit, infinite_pursuit_ground, infinite_pursuit_hit, item_hold, itemthrow, itemthrow_charge, joerking, jump, light_followup, linked_tusk_act_4_infinite_pursuit_infinite_pursuit_ground, linked_tusk_path_spatial_nail_block, linked_tusk_path_spatial_nail_idle, linked_tusk_path_spatial_nail_start, linked_tusk_path_voidshot_block, linked_tusk_path_voidshot_idle, linked_tusk_path_voidshot_start, pummel, spatial_nail, spatial_nail_hit, spatial_nail_idle, spatial_nail_start, spin, spin_2, spiral_punch, stab, summon, uppercut, wormhole_charge, wormhole_charge_hit, wormhole_charge_teleport |
 | `walking_heart` | 55 | — | — | idle_preview, move_preview |
 | `weather_report` | 7 | 3 | — | idle_preview, move_preview |
 | `white_album` | 62 | — | — | idle_preview, move_preview |
