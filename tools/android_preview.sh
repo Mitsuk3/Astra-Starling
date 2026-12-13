@@ -44,13 +44,30 @@ sleep 3
 adb shell input tap 640 432
 sleep 22
 capture 03
-if offline_button 03; then
+adb shell input tap 517 434
+sleep 8
+capture 04
+if offline_button 04; then
   sleep 3
-  capture 04
-  if offline_button 04; then
-    sleep 40
-    capture 05
-    sleep 95
+  capture 05
+  if offline_button 05; then
+    sleep 3
     capture 06
+    if tesseract captures/06.png stdout --psm 11 2>/dev/null | grep -i 'offline'; then
+      adb shell input tap 613 321
+      sleep 2
+      adb shell input text AstraQA
+      sleep 1
+      adb shell input keyevent 66
+      sleep 2
+      capture 07
+      if tesseract captures/07.png stdout --psm 11 2>/dev/null | grep -i 'save'; then
+        adb shell input tap 876 497
+      fi
+      sleep 35
+      capture 08
+      sleep 90
+      capture 09
+    fi
   fi
 fi
