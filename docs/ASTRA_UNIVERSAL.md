@@ -1,4 +1,6 @@
-# Astra Universal — primeira etapa (não validada no aparelho)
+# Astra Universal
+
+Consulte o [progresso da V1.2](PROGRESSO_V12.md) para os resultados atuais. As notas abaixo registram a primeira etapa do projeto.
 - O APK atual embute JoJo como built-in Rust. O SDK upstream possui bibliotecas nativas e builds de jogo substituíveis, mas exige compatibilidade exata com a versão do motor. Ainda não há interpretador universal de geometria/animações/combate.
 - O classificador compara conteúdo dos SMODs, exige validação de carregamento externo antes de sugerir atualização de dados, e encaminha código e alterações de manifesto para build nativo. Não instala automaticamente os SMODs.
 - O patch Android registra JobScheduler para checagem de releases, notifica se houver APK estável com versão maior, permite download explícito, verifica hash e identidade do pacote/certificado e abre instalador Android.

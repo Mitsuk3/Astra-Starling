@@ -1,4 +1,6 @@
 # Astra renderer schema 1 — equipment geometry
+
+For current build results and coverage, see [V1.2 progress](PROGRESSO_V12.md) and the [clip inventory](CLIPES_V12.md). The sections below describe the rollout in order.
 The engine intercepts registered armor model trees at resource reload. It reads model JSON from one archive named universal-models.smod, universal-models.hmod or universal-models.zip directly under the AstraStarling shared game folder (or private files directory if shared access is unavailable). It does not load executable code from this archive. Copy the archive there and restart or reload resources. This is a dedicated Astra geometry pack, not a standard Sunrise native mod; do not import it as a normal mod. Original baked models remain the fallback when a file is missing or invalid. Existing texture bindings remain unchanged.
 The export script converts the audited V0.12 Rust geometry into JSON, checking model count and cube parity, preserving UV, mirror, deformation, hierarchy, local translation and rotation. The workflow tests the converter, packages the geometry and builds the patched APK.
 Scope: registered armor/garment models only. Stand entity renderers, held item models, animation graphs, texture replacement through this archive, automated mod manager import, and on-device validation remain pending. New renderer hooks may still require an APK update.
@@ -11,3 +13,6 @@ The earlier V0.17 JoJo-Starling source archive was located at pinned commit 80ba
 
 ### V1.2 audit follow-up
 The geometry workflow now compares all 64 exported clothing definitions against V0.12 source and every JJR1 mesh and PNG against the pinned V0.17 archive. It emits per-model SHA-256 and the original animation clip inventory. The added CPU test samples every original clip and its ActionBus/Animator transitions; it does not certify that the in-game server produces those action events. Anubis and Mr. President remain excluded from generic preview entities. No gameplay code or assets are replaced in this audit follow-up.
+
+### Build 1008
+The staged server functions bind eligible models to scoreboard owner and form IDs. The renderer reads a strike signal from the mob render state and selects a clip from that model alone. The native bridge also selects an existing summon clip during the first 0.65 seconds of entity age. Multiplayer timing, physical follow, AI and external data reload remain open for playtesting.
