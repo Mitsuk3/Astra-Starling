@@ -33,6 +33,9 @@ EXTRA={
  (73,4):("Downpour",24,[(7,"slowness",5,2),(7,"weakness",5,1)]),
 }
 
+from mobile import weather_powers
+EXTRA.update(weather_powers.EXTRA)
+
 def attach(root):
     api=root/'crates/sunrise-mod-api/src'
     shutil.copyfile(HERE/'astra_touch.rs',api/'astra_touch.rs')
@@ -51,6 +54,7 @@ def attach(root):
         if t.phase == TouchPhase::Started {'''))
 
 def install(stage):
+    weather_powers.prepare(stage)
     base=stage/'data/jojomod/function/astra'
     def file(name):return base/(name+'.mcfunction')
     def append(name,line):
@@ -97,6 +101,7 @@ def install(stage):
     for i in range(6):status.extend([{'text':','},{'score':{'name':'@s','objective':f'js{i}'}}])
     file('status').write_text('tellraw @s '+json.dumps(status,separators=(',',':'))+'\n')
     file('bar').write_text('execute unless score @s jslot matches 1..9 run scoreboard players set @s jslot 1\n'+file('bar').read_text())
+    weather_powers.install(stage)
     p=stage/'src/gameplay.rs'
     s=p.read_text().split('pub fn draw(')[0]
     s=s.replace('max_act:i32','max_act:i32, levels:[i32;6]').replace('menu:bool','menu:bool, tree:bool')

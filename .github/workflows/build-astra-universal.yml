@@ -13,6 +13,7 @@ on:
       - 'tools/astra_powers.py'
       - 'tools/astra_extension.py'
       - 'tools/astra_mobile.py'
+      - 'tools/update_weather.py'
       - 'tools/mobile/**'
       - 'tools/astra_vehicles.py'
       - 'tools/test_astra_summons.py'
@@ -182,6 +183,8 @@ jobs:
           git -C upstream add crates/sunrise-mod-api/src/{lib,astra_touch}.rs crates/sunrise-client-gameplay/src/game/starling/touch/mod.rs
           cat tools/astra_renderer/jjr1_limits.rs >> "$p/astra_jjr1/mod.rs"
           python3 tools/astra_pose_fix.py universal-combined.smod universal-models.smod "$p/astra_jjr1"
+          python3 -m pip install --quiet Pillow==11.3.0
+          python3 tools/update_weather.py universal-models.smod upstream/extras/mods/jojo_astra "$p/astra_jjr1"
           cp universal-models.smod "$p/astra_jjr1_default.zip"
           grep -F 'namespaces = ["jcraft_additions", "mca", "jojo_starling"]' upstream/extras/mods/jojo_astra/sunrise-mod.toml
           git -C upstream add crates/sunrise-client-gameplay/src/game/modding extras/mods/jojo_astra
