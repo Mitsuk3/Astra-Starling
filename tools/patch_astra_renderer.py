@@ -1,5 +1,5 @@
 """Integrate the generic model archive reader into the Starling equipment registration."""
-# Astra universal archive import routing is installed by patch_import.py.
+# Astra universal archive import routing (ZIP name Result compatibility) is installed by patch_import.py.
 import shutil
 import sys
 from pathlib import Path
