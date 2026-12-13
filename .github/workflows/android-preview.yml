@@ -1,0 +1,53 @@
+name: Astra Android emulator screenshots
+on:
+  workflow_dispatch:
+    inputs:
+      apk_run:
+        description: Successful Universal ARM64 run ID
+        default: "49031598238"
+        required: true
+  push:
+    branches: [astra-universal-sdk]
+    paths: ['.github/workflows/android-preview.yml', 'tools/android_preview.sh']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Astra-Universal-JoJo-arm64-v8a
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.apk_run || '49031598238' }}
+          path: dist
+      - name: Verify build and enable emulator
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS)
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y imagemagick
+          mkdir captures
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 4096M
+          disk-size: 4096M
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -feature Vulkan
+          disable-animations: true
+          script: bash tools/android_preview.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Astra-Android-emulator
+          path: captures/
+          if-no-files-found: warn
