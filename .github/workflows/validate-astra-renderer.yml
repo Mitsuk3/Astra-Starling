@@ -11,6 +11,7 @@ on:
       - 'tools/astra_powers.py'
       - 'tools/test_astra_summons.py'
       - 'tools/astra_vehicles.py'
+      - 'tools/check_astra_commands.py'
       - 'tools/astra_extension.py'
       - 'tools/test_astra_extension.py'
       - 'packs/Astra-Poderes.zip'
@@ -68,6 +69,13 @@ jobs:
           python3 tools/audit_astra_v12.py jojo-original/JoJo_Starling_V0.17_Renderer_Fonte_Nativa.hmod source-v012.smod universal-combined.smod model-audit.json
           mv universal-combined.smod universal-models.smod
           cp universal-models.smod universal-models.hmod
+      - name: Lint 26.3 command paths, registries and function references
+        run: |
+          for part in commands registries; do
+            curl --retry 3 -fsSL "https://raw.githubusercontent.com/misode/mcmeta/26.3-summary/$part/data.json" -o "$part.json"
+          done
+          python3 tools/check_astra_commands.py commands.json registries.json staged
+          python3 tools/check_astra_commands.py commands.json registries.json staged Astra-Poderes.zip Astra-Encontros.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Astra-universal-geometry
