@@ -1,5 +1,7 @@
 # Astra Starling Universal V1.2
 
+[Veículos redesenhados e capturas do Forge](packs/README.md) · [Baixar para Forge 1.15.2](https://raw.githubusercontent.com/Mitsuk3/Astra-Starling/astra-universal-sdk/packs/JoJo-Frota-1.15.2.zip) · [Baixar para Astra](https://raw.githubusercontent.com/Mitsuk3/Astra-Starling/astra-universal-sdk/packs/JoJo-Frota-Astra.zip)
+
 [Progresso, controles e testes](docs/PROGRESSO_V12.md) · [Inventário de animações](docs/CLIPES_V12.md) · [APK ARM64 e modelos](https://github.com/Mitsuk3/Astra-Starling/actions/runs/49031598238/artifacts/16643436906)
 
 Projeto de modificação pessoal do Starling 0.9.2 para Android ARM64, baseado em [Starling](https://github.com/starling-client/starling/tree/v0.9.2) e [Sunrise](https://github.com/sunrise-org/sunrise). Não é oficial.
