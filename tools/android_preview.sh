@@ -115,6 +115,9 @@ PYCONTROLS
   adb shell run-as "$pkg" ls -l "$root/resources/sunrise-resources.json"
   # Retain raw inputs separately, just as if importing a desktop resource folder.
   adb shell run-as "$pkg" mv "$mc" "$root/minecraft.from-desktop"
+  python3 tools/android_stand_scene.py
+  tar -cf - -C qa-instance sunrise-mods | adb shell -T run-as "$pkg" tar -xf - -C "$root"
+  adb shell "run-as $pkg sh -c 'echo mod.astraqa:true >> $root/sunrise-mods.txt'"
   adb logcat -c
   adb shell am start -W -n "$pkg/io.github.juanluci.starling.LauncherActivity"
   sleep 18
@@ -150,44 +153,16 @@ PYCONTROLS
     sleep 3
     capture 13b
     adb shell input tap 400 668
-    sleep 50
-    capture 14
-    sleep 85
-    capture 15
-    adb logcat -d | grep -iE 'jojo|joined the game|local player|spawn|failed to load|server.*start|world.*load|unknown (entity|item)|panicked at' | grep -v ' MESA ' | cut -c1-240 | tail -45 || true
-    # Use normal client controls on the empty single-player instance.
-    adb shell input keyevent 48
-    sleep 3
-    adb shell input text '/scoreboard%splayers%sset%s@s%sjstand%s15'
-    sleep 3
-    capture 16
-    adb shell input keyevent 66
-    sleep 5
-    adb shell input keyevent 111
-    sleep 2
-    capture 17
-    if tesseract captures/17.png stdout --psm 11 2>/dev/null | grep -Eiq 'back to game|resume|disconnect|save and quit|game menu'; then
-      adb shell input keyevent 111
-      sleep 3
-    fi
-    adb shell input keyevent --longpress 35
-    sleep 3
-    adb shell input keyevent --longpress 57
-    sleep 4
-    adb shell input keyevent 135
-    sleep 4
-    capture 18
-    adb shell input keyevent 135
-    sleep 3
-    adb shell input keyevent --longpress 46
-    sleep 4
-    capture 19
-    adb shell input keyevent --longpress 46
-    sleep 2
-    adb shell input keyevent 14
-    sleep 2
-    adb shell input keyevent 50
-    capture 20
+    sleep 35
+    for n in $(seq 14 40); do
+      sleep 5
+      capture "$n"
+      if [[ "$n" = 25 || "$n" = 29 || "$n" = 38 ]]; then
+        adb shell input keyevent 135
+      fi
+      if [[ "$n" = 31 ]]; then adb shell input keyevent --longpress 46; fi
+    done
+    adb logcat -d | grep -iE 'jojo|astraqa|JJR1|unknown (entity|item)|failed to (parse|load)|panicked at' | grep -v ' MESA ' | cut -c1-240 | tail -55 || true
   else
     echo "::warning::No title menu detected"
   fi
