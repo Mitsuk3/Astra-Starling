@@ -76,3 +76,30 @@ capture 08
 sleep 70
 capture 09
 adb shell df -h /data
+# Java 25 can abort in assembler_aarch64 under ARM translation. Use Starling's
+# desktop preparer with only this clean emulator's downloaded game files.
+if tesseract captures/09.png stdout --psm 11 2>/dev/null | grep -Eiq 'Java 25|SIGABRT|something went wrong|assembler'; then
+  test -x desktop/target/debug/sunrise-prepare
+  sandbox=$(adb shell run-as "$pkg" find files -name starling-files.json | tr -d '\r' | head -1)
+  [[ "$sandbox" == files/*/starling-files.json ]]
+  mc=${sandbox%/starling-files.json}
+  root=${mc%/minecraft}
+  [[ "$mc" == "$root/minecraft" ]]
+  adb shell am force-stop "$pkg"
+  mkdir -p local-mc
+  adb exec-out run-as "$pkg" tar -cf - -C "$mc" . | tar -xf - -C local-mc
+  server=$(python3 -c 'import json;print(json.load(open("local-mc/starling-files.json"))["server"].split("/minecraft/",1)[1])')
+  test -f "local-mc/$server"
+  desktop/target/debug/sunrise-prepare --root "$PWD/desktop" --prepare --complete --minecraft-dir "$PWD/local-mc" --server-jar "$PWD/local-mc/$server" --output "$PWD/prepared"
+  test -s prepared/sunrise-resources.json
+  adb shell run-as "$pkg" mkdir -p "$root/resources"
+  tar -cf - -C prepared . | adb shell -T run-as "$pkg" tar -xf - -C "$root/resources"
+  adb shell am start -W -n "$pkg/io.github.juanluci.starling.LauncherActivity"
+  sleep 18
+  capture 10
+  adb shell input tap 480 618
+  sleep 35
+  capture 11
+  sleep 60
+  capture 12
+fi
