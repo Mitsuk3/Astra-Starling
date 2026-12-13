@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from zipfile import ZipFile,ZIP_DEFLATED
 
-FORMS=[(15,"star_platinum","Star Platinum"),(14,"the_world","The World"),(1,"king_crimson","King Crimson"),(2,"d4c","D4C"),(3,"gold_experience","Gold Experience")]
+FORMS=[(15,"star_platinum","Star Platinum"),(14,"the_world","The World"),(3,"gold_experience","Gold Experience"),(5,"ger","Gold Experience Requiem"),(1,"king_crimson","King Crimson")]
 def build(directory):
     directory=Path(directory)/"sunrise-mods"
     directory.mkdir(parents=True,exist_ok=True)
@@ -20,8 +20,8 @@ capabilities = ["registries"]
         for name in ["load","tick"]:
             z.writestr("data/minecraft/tags/function/"+name+".json",json.dumps({"values":["astraqa:"+name]}))
         fn("load",["scoreboard objectives add qa_time dummy"])
-        fn("tick",["execute as @a[name=AstraQA] at @s run function astraqa:player"])
-        fn("start",["time set noon","weather clear",
+        fn("tick",["execute as @a at @s run function astraqa:player"])
+        fn("start",["time set noon","gamemode creative @s","weather clear",
             "fill ~-6 ~3 ~-6 ~6 ~3 ~7 minecraft:smooth_stone",
             "tp @s ~ ~4 ~ 0 9","scoreboard players set @s jstand 15",
             "scoreboard players set @s jsummon 1"])

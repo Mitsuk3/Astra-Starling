@@ -73,8 +73,12 @@ if tesseract captures/07.png stdout --psm 11 2>/dev/null | grep -Ei 'save|use pr
 fi
 sleep 25
 capture 08
-sleep 70
-capture 09
+sleep 64
+for attempt in {1..9}; do
+  sleep 12
+  capture 09
+  if tesseract captures/09.png stdout --psm 11 2>/dev/null | grep -Eiq 'Java 25|SIGABRT|something went wrong|assembler'; then break; fi
+done
 adb shell df -h /data
 # Java 25 can abort in assembler_aarch64 under ARM translation. Use Starling's
 # desktop preparer with only this clean emulator's downloaded game files.
@@ -116,6 +120,9 @@ PYCONTROLS
   # Retain raw inputs separately, just as if importing a desktop resource folder.
   adb shell run-as "$pkg" mv "$mc" "$root/minecraft.from-desktop"
   python3 tools/android_stand_scene.py
+  tar -cf - universal-models.smod | adb shell -T run-as "$pkg" tar -xf - -C files
+  adb shell run-as "$pkg" sha256sum files/universal-models.smod | tee captures/models.txt
+  echo "$root"
   tar -cf - -C qa-instance sunrise-mods | adb shell -T run-as "$pkg" tar -xf - -C "$root"
   adb shell "run-as $pkg sh -c 'echo mod.astraqa:true >> $root/sunrise-mods.txt'"
   adb logcat -c
@@ -154,16 +161,24 @@ PYCONTROLS
     capture 13b
     adb shell input tap 400 668
     sleep 35
+    adb shell screenrecord --bit-rate 3200000 --size 960x540 --time-limit 150 /sdcard/astra.mp4 &
+    recording=$!
     for n in $(seq 14 40); do
       sleep 5
       capture "$n"
       if [[ "$n" = 25 || "$n" = 29 || "$n" = 38 ]]; then
         adb shell input keyevent 135
       fi
+      if [[ "$n" = 26 || "$n" = 32 ]]; then adb shell input swipe 150 567 151 490 900; fi
       if [[ "$n" = 31 ]]; then adb shell input keyevent --longpress 46; fi
     done
+    wait "$recording" || true
+    adb pull /sdcard/astra.mp4 captures/astra.mp4 || true
+    adb shell run-as "$pkg" ls -l "$root" | tee captures/instance.txt
     adb logcat -d | grep -iE 'jojo|astraqa|JJR1|unknown (entity|item)|failed to (parse|load)|panicked at' | grep -v ' MESA ' | cut -c1-240 | tail -55 || true
   else
     echo "::warning::No title menu detected"
   fi
 fi
+
+test -s captures/40.png || { echo "::error::Test scene not reached"; exit 1; }
