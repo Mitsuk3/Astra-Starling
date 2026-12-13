@@ -177,12 +177,7 @@ jobs:
           cat tools/astra_renderer/jjr1_limits.rs >> "$p/astra_jjr1/mod.rs"
           mv universal-combined.smod universal-models.smod
           cp universal-models.smod "$p/astra_jjr1_default.zip"
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('upstream/extras/mods/jojo_astra/sunrise-mod.toml')
-          s=p.read_text();old='namespaces = ["jcraft_additions", "mca"]';assert s.count(old)==1
-          p.write_text(s.replace(old,'namespaces = ["jcraft_additions", "mca", "jojo_starling"]'))
-          PY
+          grep -F 'namespaces = ["jcraft_additions", "mca", "jojo_starling"]' upstream/extras/mods/jojo_astra/sunrise-mod.toml
           git -C upstream add crates/sunrise-client-gameplay/src/game/modding extras/mods/jojo_astra
           git -C upstream -c user.name="Astra CI" -c user.email="astra-ci@users.noreply.github.com" commit -m 'Integrate pinned JoJo JJR1 model library'
           git -C upstream rev-parse HEAD > jojo-build-commit.txt

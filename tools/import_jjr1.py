@@ -5,8 +5,35 @@ import argparse, hashlib, json, re, zipfile
 from pathlib import Path
 SOURCE_COMMIT="80ba8adc3e55d4aa997ced51344c5611dcfda0b5"
 ENTRY=re.compile(r'Entry \{ id: "([^"]+)", model: "([^"]+)", texture: Some\("([^"]+)"\), texture_size: \[(\d+), (\d+)\], json: include_bytes!\("([^"]+)"\) \},')
+def verify_resources(root):
+    import tomllib
+    manifest=tomllib.loads((root/"sunrise-mod.toml").read_text())
+    allowed={manifest["id"],*manifest["namespaces"]}
+    for top in ("assets","data"):
+        for path in (root/top).rglob("*"):
+            if not path.is_file():
+                continue
+            key=path.relative_to(root).as_posix()
+            if not re.fullmatch(r"(?:assets|data)(?:/[a-z0-9_.-]+){2,}",key):
+                raise ValueError("Invalid Starling content path: "+key)
+            if key.split("/")[1] not in allowed and not key.startswith(("assets/minecraft/atlases/","data/minecraft/tags/")):
+                raise ValueError("Undeclared Starling namespace: "+key)
+
+def declare_entities(root):
+    import tomllib
+    manifest=root/"sunrise-mod.toml"
+    text=manifest.read_text()
+    ns=tomllib.loads(text)["namespaces"]
+    if "jojo_starling" not in ns:
+        ns.append("jojo_starling")
+        text=re.sub(r"^namespaces = .*", "namespaces = "+json.dumps(ns),text,flags=re.M)
+        if tomllib.loads(text)["namespaces"]!=ns:
+            raise ValueError("Unable to declare JoJo entities")
+        manifest.write_text(text)
+
 def import_pack(source, clothes, target, engine=None, builtin=None):
     if builtin:
+        declare_entities(builtin)
         gameplay = builtin / "src/gameplay.rs"
         code = gameplay.read_text()
         old = "Registrar, Text, TextContent};"
@@ -63,11 +90,14 @@ def import_pack(source, clothes, target, engine=None, builtin=None):
             astra_powers.install(builtin, mapping((builtin/"src/catalog.rs").read_text(), bindings))
         for n in z.namelist():
             if n.startswith("assets/jojo_starling/credits/"):
-                files[n]=z.read(n)
+                key=n.lower()
+                if key in files or not re.fullmatch("assets/jojo_starling/credits/[a-z0-9_.-]+",key) or key.split("/")[-1] in (".",".."):
+                    raise ValueError("Invalid or duplicate attribution path "+n)
+                files[key]=z.read(n)
                 if builtin:
-                    dest=builtin/n
+                    dest=builtin/key
                     dest.parent.mkdir(parents=True,exist_ok=True)
-                    dest.write_bytes(files[n])
+                    dest.write_bytes(files[key])
         atlas="assets/minecraft/atlases/blocks.json"
         extra=json.loads(z.read(atlas))
         if builtin:
@@ -77,6 +107,7 @@ def import_pack(source, clothes, target, engine=None, builtin=None):
             old["sources"] += [v for v in extra["sources"] if json.dumps(v,sort_keys=True) not in seen]
             dest.parent.mkdir(parents=True,exist_ok=True)
             dest.write_text(json.dumps(old,indent=2))
+            verify_resources(builtin)
         files["astra-jjr1.json"]=json.dumps({"schema":1,"entities":bindings},separators=(",",":")).encode()
         files[atlas]=z.read(atlas)
         if engine:
