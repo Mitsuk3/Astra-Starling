@@ -13,6 +13,11 @@ adb logcat -c
 adb shell am start -W -n "$pkg/io.github.juanluci.starling.LauncherActivity"
 capture() {
   local frame=$1
+  # A slow system launcher can put its own ANR over a healthy game.
+  if adb shell dumpsys window | grep 'mCurrentFocus=.*Application Not Responding: com.google.android.apps.nexuslauncher'; then
+    adb shell input tap 470 451
+    sleep 5
+  fi
   adb shell dumpsys window | grep 'mCurrentFocus' | tee "captures/$frame.txt" || true
   adb exec-out screencap -p > "captures/$frame.png"
   if command -v convert >/dev/null; then
