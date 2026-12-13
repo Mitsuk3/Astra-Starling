@@ -127,8 +127,8 @@ PYCONTROLS
   # Retain raw inputs separately, just as if importing a desktop resource folder.
   adb shell run-as "$pkg" mv "$mc" "$root/minecraft.from-desktop"
   python3 tools/android_stand_scene.py
-  tar -cf - universal-models.smod | adb shell -T run-as "$pkg" tar -xf - -C files
-  adb shell run-as "$pkg" sha256sum files/universal-models.smod | tee captures/models.txt
+  # Clean install, use the APK's own poses. No external renderer override.
+  sha256sum dist/universal-models.smod | tee captures/models.txt
   echo "$root"
   tar -cf - -C qa-instance sunrise-mods | adb shell -T run-as "$pkg" tar -xf - -C "$root"
   adb shell "run-as $pkg sh -c 'echo mod.astraqa:true >> $root/sunrise-mods.txt'"
@@ -169,7 +169,7 @@ PYCONTROLS
     sleep 3
     capture 13b
     adb shell input tap 400 668
-    sleep 47
+    sleep 60
     adb shell screenrecord --bit-rate 3200000 --size 960x540 --time-limit 170 /sdcard/astra.mp4 &
     recording=$!
     for n in $(seq 14 40); do

@@ -4,7 +4,7 @@ on:
     inputs:
       apk_run:
         description: Successful Universal ARM64 run ID
-        default: "49095008410"
+        default: "49102557020"
         required: true
   push:
     branches: [astra-universal-sdk]
@@ -24,18 +24,14 @@ jobs:
         with:
           name: Astra-Universal-JoJo-arm64-v8a
           github-token: ${{ github.token }}
-          run-id: ${{ inputs.apk_run || '49095008410' }}
+          run-id: ${{ inputs.apk_run || '49102557020' }}
           path: dist
       - name: Verify build and enable emulator
         run: |
           (cd dist && sha256sum -c SHA256SUMS)
-          git clone https://github.com/Mitsuk3/JoJo-Starling.git originals
-          git -C originals checkout --detach 80ba8adc3e55d4aa997ced51344c5611dcfda0b5
-          python3 tools/jojo_v012_rebuild.py mods/JoJo_Astra_Starling_V0.10_FONTE_NAO_COMPILADA.smod source.smod
-          python3 tools/export_astra_models.py source.smod clothes.smod
-          python3 tools/import_jjr1.py originals/JoJo_Starling_V0.17_Renderer_Fonte_Nativa.hmod clothes.smod original.smod
-          python3 tools/astra_pose_fix.py original.smod universal-models.smod
-          sha256sum universal-models.smod
+          cmp dist/universal-models.smod dist/universal-models.hmod
+          unzip -p dist/universal-models.smod astra-jjr1.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["poseRevision"]==1'
+          sha256sum dist/universal-models.smod
           sudo chgrp "$(id -gn)" /dev/kvm
           sudo chmod g+rw /dev/kvm
           sudo apt-get update -qq
