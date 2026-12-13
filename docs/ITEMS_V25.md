@@ -1,0 +1,2 @@
+## V2.5 candidata
+Botão Item separado das habilidades. As 12 rotas conferem as duas mãos e a permissão de aquisição no servidor. O inventário criativo não consome o item. A barra não aparece sem Stand. Confirmações literais dos comandos internos são filtradas. Normalização de referências de texturas e inclusão no atlas; o relatório lista arquivos ainda faltantes. Não é uma validação em jogo. O datapack externo que substitui player_tick pode exigir a versão correspondente ou já incluir juse.

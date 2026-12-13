@@ -9,6 +9,7 @@ fn panel_command(u:&mut Ui, key:u8, cmds:&mut Vec<String>) {
         4=>cmds.push("/trigger jability set 1".into()),
         5=>cmds.push("/trigger jactreq set 1".into()),
         6=>{u.tree=!u.tree || !u.menu;u.menu=true;}
+        7=>cmds.push("/trigger juse set 1".into()),
         11..=19=>{
             let n=i32::from(key)-10;
             if let Some(s)=u.snapshot {
@@ -43,12 +44,12 @@ pub fn draw(ui:&Mutex<Ui>,host:&dyn ClientHost,d:&mut dyn DrawContext) {
     let list=entry.map_or(&[][..],|v|v.2);
     let live=ready::slots(s.stand);
     if !u.menu {
-        for (i,(id,txt)) in [(1,"JoJo"),(2,"Barra"),(3,if s.active==1 {"Voltar"}else{"Invocar"})].iter().enumerate(){
+        for (i,(id,txt)) in [(1,"JoJo"),(2,"Barra"),(3,if s.active==1 {"Voltar"}else{"Invocar"}),(7,"Item")].iter().enumerate(){
             button(d,&mut hits,[4.+i as f32*39.,24.,37.,17.],*id,txt,(*id==2&&s.bar==1)||(*id==3&&s.active==1));
         }
-        if s.bar==1 {
-            let width=(w-8.).min(226.);
-            let x=(w-width)*0.5;let y=h-63.;
+        if s.bar==1 && s.stand>0 {
+            let width=(w-8.).min(180.);
+            let x=(w-width)*0.5;let y=h-54.;
             let step=(width-39.)/9.;
             d.fill([x,y-15.,width,37.],0xEC140F24);
             let selected=list.get(s.slot.wrapping_sub(1) as usize).copied().unwrap_or("Escolha um poder");
@@ -91,7 +92,7 @@ pub fn draw(ui:&Mutex<Ui>,host:&dyn ClientHost,d:&mut dyn DrawContext) {
             };
             button(d,&mut hits,[x+5.+(i%2) as f32*col,y+31.+(i/2) as f32*row,col-2.,row-2.],id,&txt,!u.tree&&ok&&slot==s.slot);
         }
-        if n==0 {d.text_scaled("Use a flecha para obter um Stand",[x+6.,y+43.],0.8,0xFFFFD665,true);}
+        if n==0 {d.text_scaled("Segure uma flecha ou relíquia",[x+6.,y+43.],0.8,0xFFFFD665,true); button(d,&mut hits,[x+6.,y+56.,width-12.,20.],7,"Usar item na mão",false);}
         for (i,(key,txt)) in [(6,if u.tree{"Poderes"}else{"Árvore"}),(2,"Barra"),(3,if s.active==1{"Recolher"}else{"Invocar"}),(5,"ACT")].iter().enumerate(){
             button(d,&mut hits,[x+4.+i as f32*(width-8.)/4.,y+height-21.,(width-8.)/4.-2.,18.],if *key==5&&s.max_act==0{0}else{*key},txt,*key==2&&s.bar==1);
         }

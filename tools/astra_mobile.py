@@ -102,6 +102,8 @@ def install(stage):
     file('status').write_text('tellraw @s '+json.dumps(status,separators=(',',':'))+'\n')
     file('bar').write_text('execute unless score @s jslot matches 1..9 run scoreboard players set @s jslot 1\n'+file('bar').read_text())
     weather_powers.install(stage)
+    from mobile.item_fix import install as install_items
+    install_items(stage)
     p=stage/'src/gameplay.rs'
     s=p.read_text().split('pub fn draw(')[0]
     # Screen.isInputCaptured reports a focused editor, not game focus.
@@ -112,8 +114,18 @@ def install(stage):
         if key == "commands.trigger.set.success" && arguments.len()==2 {
             let mut name=String::new();
             if flatten(&arguments[0],&mut name,0) &&
-               matches!(name.trim_matches(&['[',']'][..]),"jstatus"|"jhotbar"|"jability"|"jselect"|"jsummon"|"jbuy"|"jactreq") {
+               matches!(name.trim_matches(&['[',']'][..]),"jstatus"|"jhotbar"|"jability"|"jselect"|"jsummon"|"jbuy"|"jactreq"|"juse") {
                 return true
+            }
+        }
+    }
+    let mut ack=String::new();
+    if flatten(text,&mut ack,0) {
+        let ack=ack.trim();
+        for name in ["jstatus","jhotbar","jability","jselect","jsummon","jbuy","jactreq","juse"] {
+            let prefix=format!("Triggered [{name}] (set value to ");
+            if let Some(value)=ack.strip_prefix(&prefix).and_then(|v|v.strip_suffix(')')) {
+                if value.parse::<i32>().is_ok(){return true}
             }
         }
     }
