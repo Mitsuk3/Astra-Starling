@@ -126,7 +126,7 @@ PYCONTROLS
   adb shell run-as "$pkg" ls -l "$root/resources/sunrise-resources.json"
   # Retain raw inputs separately, just as if importing a desktop resource folder.
   adb shell run-as "$pkg" mv "$mc" "$root/minecraft.from-desktop"
-  python3 tools/android_stand_scene.py
+  python3 tools/android_stand_scene.py --weather
   # Clean install, use the APK's own poses. No external renderer override.
   sha256sum dist/universal-models.smod | tee captures/models.txt
   echo "$root"
@@ -169,15 +169,33 @@ PYCONTROLS
     sleep 3
     capture 13b
     adb shell input tap 400 668
-    sleep 104
-    adb shell screenrecord --bit-rate 3200000 --size 960x540 --time-limit 170 /sdcard/astra.mp4 &
-    recording=$!
-    for n in $(seq 14 40); do
-      sleep 5
+    sleep 80
+    for n in $(seq 14 30); do
+      sleep 7
       capture "$n"
+      if python3 tools/weather_touch_test.py detect "captures/$n.png" > scale.txt; then break; fi
     done
-    wait "$recording" || true
-    adb pull /sdcard/astra.mp4 captures/astra.mp4 || true
+    if [[ ! -s scale.txt ]]; then
+      echo "::warning::Unable to measure HUD automatically, trying default 3x"
+      echo 3 > scale.txt
+    fi
+    sleep 15
+    capture weather
+    for stage in menu tree back slot9 use slot4 rain slot8 shield; do
+      read -r x y < <(python3 tools/weather_touch_test.py "$stage" "$(cat scale.txt)")
+      adb shell input tap "$x" "$y"
+      case "$stage" in
+        use|rain|shield)
+          # Burst only during the cast. Skip OCR and log encoding between frames.
+          for f in 1 2 3 4 5; do
+            sleep 0.6
+            adb exec-out screencap -p > "captures/${stage}-$f.png"
+          done
+          sleep 2 ;;
+        *) sleep 6 ;;
+      esac
+      capture "$stage"
+    done
     adb shell run-as "$pkg" ls -l "$root" | tee captures/instance.txt
     adb logcat -d | grep -iE 'jojo|astraqa|JJR1|unknown (entity|item)|failed to (parse|load)|panicked at' | grep -v ' MESA ' | cut -c1-240 | tail -55 || true
   else
@@ -185,4 +203,4 @@ PYCONTROLS
   fi
 fi
 
-test -s captures/astra.mp4 && test -s captures/40.png || { echo "::error::Test scene not reached"; exit 1; }
+test -s captures/use.png || { echo "::error::Test scene not reached"; exit 1; }
