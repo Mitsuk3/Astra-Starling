@@ -122,18 +122,30 @@ PYCONTROLS
   adb shell input tap 480 618
   sleep 35
   capture 11
+  # A clean installation asks whether to open the game directly.
+  if tesseract captures/11.png stdout --psm 11 2>/dev/null | grep -Eiq 'directly|open the game|open minecraft|open Starling'; then
+    adb shell input keyevent 22
+    adb shell input keyevent 66
+  fi
   sleep 60
   capture 12
   adb shell run-as "$pkg" ls "$root/resources" | head -30 || true
   adb logcat -d | grep -iE 'jojo|failed to load|sunrise:|prepar.*resource|ast(ra|rajojo)' | grep -v ' MESA ' | cut -c1-240 | tail -35 || true
-  if tesseract captures/12.png stdout --psm 11 2>/dev/null | grep -Eiq 'single[ ]?player'; then
-    pt=$(tesseract captures/12.png stdout --psm 11 tsv 2>/dev/null | awk 'tolower($12)=="singleplayer" {print int($7+$9/2),int($8+$10/2)}' | head -1)
+  adb logcat -d | grep -Ei 'mod jojomod content not loaded|jojomod requested unknown item|jojo armor .*(error|missing|unknown)|panicked at' > captures/mod-errors.txt || true
+  if [[ -s captures/mod-errors.txt ]]; then
+    head -12 captures/mod-errors.txt
+    echo "::error::Starling rejected content or bindings"
+    exit 1
+  fi
+  if tesseract captures/12.png stdout --psm 11 2>/dev/null | grep -Eiq 'single[ ]?player|multiplayer|singlep|um jogador'; then
+    echo "Title menu detected"
+    pt=$(tesseract captures/12.png stdout --psm 11 tsv 2>/dev/null | awk 'tolower($12) ~ /^singlep/ || tolower($12)=="jogador" {print int($7+$9/2),int($8+$10/2)}' | head -1)
     if [[ -n "$pt" ]]; then
       read -r x y <<< "$pt"
       adb shell input tap "$x" "$y"
       sleep 20
       capture 13
-      pt=$(tesseract captures/13.png stdout --psm 11 tsv 2>/dev/null | awk 'tolower($12)=="create" && $8>400 {print int($7+$9/2),int($8+$10/2)}' | head -1)
+      pt=$(tesseract captures/13.png stdout --psm 11 tsv 2>/dev/null | awk 'tolower($12) ~ /^(create|criar)$/ && $8>400 {print int($7+$9/2),int($8+$10/2)}' | head -1)
       if [[ -n "$pt" ]]; then
         read -r x y <<< "$pt"
         adb shell input tap "$x" "$y"
@@ -141,7 +153,15 @@ PYCONTROLS
         capture 14
         sleep 60
         capture 15
+        if adb logcat -d | grep -iE 'joined the game|local player.*spawn|created local player'; then
+          adb shell input keyevent 46
+          sleep 6
+          capture 16
+        fi
       fi
     fi
   fi
+fi
+if [[ ! -e captures/13.png ]]; then
+  echo "::warning::No single-player navigation confirmed. Check the last screenshot."
 fi

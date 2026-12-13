@@ -4,7 +4,7 @@ on:
     inputs:
       apk_run:
         description: Successful Universal ARM64 run ID
-        default: "49058917899"
+        default: "49095008410"
         required: true
   push:
     branches: [astra-universal-sdk]
@@ -24,7 +24,7 @@ jobs:
         with:
           name: Astra-Universal-JoJo-arm64-v8a
           github-token: ${{ github.token }}
-          run-id: ${{ inputs.apk_run || '49058917899' }}
+          run-id: ${{ inputs.apk_run || '49095008410' }}
           path: dist
       - name: Verify build and enable emulator
         run: |
