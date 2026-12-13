@@ -5,6 +5,23 @@ import argparse, hashlib, json, re, zipfile
 from pathlib import Path
 SOURCE_COMMIT="80ba8adc3e55d4aa997ced51344c5611dcfda0b5"
 ENTRY=re.compile(r'Entry \{ id: "([^"]+)", model: "([^"]+)", texture: Some\("([^"]+)"\), texture_size: \[(\d+), (\d+)\], json: include_bytes!\("([^"]+)"\) \},')
+def effect_source(root,key,sprite):
+    # Every thrown type needs a different owned item. Never rebind a gameplay
+    # item (in particular the existing Spin ball). No recipe or extra damage.
+    name=key+"_source"
+    def add(path,data):
+        dest=root/path
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        if dest.exists() and json.loads(dest.read_text())!=data:
+            raise ValueError("Conflicting effect source: "+path)
+        dest.write_text(json.dumps(data,indent=2)+"\n")
+    add(f"data/jojo_starling/sunrise/item/{name}.json",{"template":"minecraft:snowball"})
+    add(f"assets/jojo_starling/items/{name}.json",
+        {"model":{"type":"minecraft:model","model":f"jojo_starling:item/{name}"}})
+    add(f"assets/jojo_starling/models/item/{name}.json",
+        {"parent":"minecraft:item/generated","textures":{"layer0":sprite}})
+    return "jojo_starling:"+name
+
 def verify_resources(root):
     import tomllib
     manifest=tomllib.loads((root/"sunrise-mod.toml").read_text())
@@ -79,7 +96,14 @@ def import_pack(source, clothes, target, engine=None, builtin=None):
                     src=f"data/jojo_starling/horizon/entity_type/{key}.json"
                     dest=builtin/src.replace("/horizon/","/sunrise/")
                     dest.parent.mkdir(parents=True,exist_ok=True)
-                    dest.write_bytes(z.read(src))
+                    if kind=="effect":
+                        decl=json.loads(z.read(src))
+                        if decl!={"template":"minecraft:snowball"}:
+                            raise ValueError("Unexpected effect declaration: "+src)
+                        decl.update(item=effect_source(builtin,key,sprite),damage=0.0)
+                        dest.write_text(json.dumps(decl,indent=2)+"\n")
+                    else:
+                        dest.write_bytes(z.read(src))
         assert stats=={"stand":71,"npc":8,"effect":9},stats
         if builtin:
             from astra_summons import install, mapping

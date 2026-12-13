@@ -21,3 +21,17 @@ class StarlingContentTest(unittest.TestCase):
             declare_entities(root)
             self.assertEqual(meta.read_text().count("jojo_starling"),1)
             verify_resources(root)
+
+    def test_effect_sources(self):
+        import json
+        from import_jjr1 import effect_source
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            ids=set()
+            for key in ("effect_satellite","effect_wormhole","effect_bubble_trap"):
+                source=effect_source(root,key,"jojo_starling:entity/ported/"+key)
+                self.assertNotIn(source,ids)
+                ids.add(source)
+                self.assertNotEqual(source,"jojomod:spin_ball")
+                path=root/("data/jojo_starling/sunrise/item/"+key+"_source.json")
+                self.assertEqual(json.loads(path.read_text()),{"template":"minecraft:snowball"})

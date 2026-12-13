@@ -19,6 +19,6 @@ fn main() {
     println!("Starling accepted {} items, {} entity types and {} armor bindings",
         content.items.len(), content.entity_types.len(), bindings);
     assert_eq!(bindings,64);
-    assert_eq!(content.items.len(),227);
+    assert_eq!(content.items.len(),236);
     assert_eq!(content.entity_types.len(),87);
 }

@@ -22,7 +22,7 @@ permissions:
   contents: write
 concurrency:
   group: astra-universal-arm64-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref == 'refs/heads/astra-universal-sdk' && github.event_name == 'push' }}
 jobs:
   apk:
     runs-on: ubuntu-latest
