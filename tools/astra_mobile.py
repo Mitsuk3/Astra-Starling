@@ -46,9 +46,18 @@ def attach(root):
     assert code.count(needle)==1
     touch.write_text(code.replace(needle,'''        let p = [t.location.x as f32, t.location.y as f32];
         let [sx,sy]=self.touch_size();
+        let astra_point=[p[0]/sx as f32,p[1]/sy as f32];
+        let astra_playing=self.touch_playing() && self.touch_shown() &&
+            self.client.touch.editor.is_none() && astra_point[1]<0.88;
+        #[cfg(target_os = "android")]
+        let astra_playing=astra_playing &&
+            (!self.mobile_controls_enabled() ||
+                (self.client.mobile.controls.editor.is_none() &&
+                 !self.client.mobile.ui.floating_menu &&
+                 !self.client.mobile.controls.control_at_point(astra_point)));
         if mod_api::astra_touch::input(t.id,t.phase==TouchPhase::Started,
             matches!(t.phase,TouchPhase::Ended|TouchPhase::Cancelled),
-            [p[0]/sx as f32,p[1]/sy as f32],self.touch_playing() && self.touch_shown()) {
+            astra_point,astra_playing) {
             return true
         }
         if t.phase == TouchPhase::Started {'''))

@@ -45,6 +45,15 @@ def icons(stage):
                 added+=1
         if changed:
             path.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n')
+    # Ensure every declared item with an existing original model has a 26.3 dispatch file.
+    for entry in sorted((stage/'data').glob('*/sunrise/item/*.json')):
+        ns=entry.relative_to(stage/'data').parts[0]
+        name=entry.stem
+        model=assets/ns/'models/item'/(name+'.json')
+        dispatch=assets/ns/'items'/(name+'.json')
+        if model.is_file() and not dispatch.exists():
+            dispatch.parent.mkdir(parents=True,exist_ok=True)
+            dispatch.write_text(json.dumps({'model':{'type':'minecraft:model','model':ns+':item/'+name}},indent=2)+'\n')
     atlas.parent.mkdir(parents=True,exist_ok=True)
     atlas.write_text(json.dumps(data,indent=2)+'\n')
     print('Astra icon atlas: added',added,'missing texture refs',len(missing))
@@ -112,4 +121,38 @@ def install(stage):
     put('item_use/relic_progress',lines)
     for n in ('stand_arrow','stand_remover','stand_name','act_sync'):
         if not (base/(n+'.mcfunction')).is_file(): raise ValueError('Missing base function '+n)
-    print('Astra item-use: 12 held-item routes; creative preserves items.')
+    # Match the 49 non-evolution forms of Port V2.6; no empty result even if /random is unavailable.
+    forms=[1,3,6,7,8,10,12,14,15,16,17,18,19,20,22,23,28,32,33,34,35,36,38,39,40,41,42,43,44,45,46,47,48,50,51,52,53,54,55,56,57,58,59,60,61,62,63,66,73]
+    assert len(forms)==len(set(forms))==49
+    append('load',['scoreboard players set #aui_roll jroll 0'])
+    append('tick',['scoreboard players add #aui_roll jroll 1','execute if score #aui_roll jroll matches 49.. run scoreboard players set #aui_roll jroll 0'])
+    put('item_use/random',['execute store result score @s jroll run random value 0..48'])
+    roll=['scoreboard players operation @s jroll = #aui_roll jroll','function jojomod:astra/item_use/random','execute unless score @s jroll matches 0..48 run scoreboard players set @s jroll 0']
+    roll += [f'execute if score @s jroll matches {i} run scoreboard players set @s jstand {form}' for i,form in enumerate(forms)]
+    roll += ['function jojomod:astra/item_use/reset','scoreboard players set @s jbar 1','scoreboard players set @s jslot 1','execute if score @s jstand matches 59 run function jojomod:astra/anubis/deliver','function jojomod:astra/stand_name']
+    put('roll',roll)
+    # Ordinary in-game use of the arrow goes through the game's consume-item event.
+    # The same lock used by the Item button prevents two acquisitions from one action.
+    arrow=root/'sunrise/item/stand_arrow.json'
+    if arrow.is_file():
+        obj=json.loads(arrow.read_text())
+        obj.setdefault('components',{})['minecraft:consumable']={
+            'consume_seconds':0.15,'animation':'none','has_consume_particles':False
+        }
+        arrow.write_text(json.dumps(obj,indent=2)+'\n')
+        event=root/'advancement/astra/stand_arrow_use.json'
+        event.parent.mkdir(parents=True,exist_ok=True)
+        event.write_text(json.dumps({'criteria':{'use':{'trigger':'minecraft:consume_item','conditions':{'item':{'items':'jojomod:stand_arrow'}}}},'rewards':{'function':'jojomod:astra/item_use/native_arrow'}},indent=2)+'\n')
+        put('item_use/native_arrow',[
+            'advancement revoke @s only jojomod:astra/stand_arrow_use',
+            'function jojomod:astra/init_player',
+            'scoreboard players set @s aui_ok 0',
+            'execute if score @s aui_lock matches 0 if score @s jstand matches 0 unless entity @s[gamemode=spectator] run scoreboard players set @s aui_ok 1',
+            'execute if score @s aui_lock matches 0 if score @s jstand matches 3 unless entity @s[gamemode=spectator] run scoreboard players set @s aui_ok 1',
+            'execute if score @s aui_ok matches 0 unless entity @s[gamemode=creative] run give @s jojomod:stand_arrow 1',
+            'execute if score @s aui_ok matches 1 run scoreboard players set @s aui_lock 10',
+            'execute if score @s aui_ok matches 1 run function jojomod:astra/stand_arrow'
+        ])
+    else:
+        print('Astra: native arrow declaration not found; Item button remains available.')
+    print('Astra item-use: 12 held-item routes; 49 nonempty arrow outcomes; creative preserves items.')

@@ -24,7 +24,7 @@ fn panel_command(u:&mut Ui, key:u8, cmds:&mut Vec<String>) {
 }
 type Targets=Vec<([f32;4],u8)>;
 fn button(d:&mut dyn DrawContext,buttons:&mut Targets,r:[f32;4],id:u8,text:&str,on:bool) {
-    buttons.push((r,id));
+    if id!=0 { buttons.push((r,id)); }
     let [x,y,w,h]=r;
     d.fill(r,if on {0xFF7648AD} else if id==0 {0xDA231E32} else {0xEE392D50});
     d.fill([x,y+h-1.5,w,1.5],if on {0xFFFFD665} else {0xFF705092});
@@ -33,7 +33,7 @@ fn button(d:&mut dyn DrawContext,buttons:&mut Targets,r:[f32;4],id:u8,text:&str,
 }
 pub fn draw(ui:&Mutex<Ui>,host:&dyn ClientHost,d:&mut dyn DrawContext) {
     let [w,h]=d.size();
-    if host.hud_mode()!=HudMode::AllVisible || host.local_player().is_none() || w<190. || h<130. {
+    if !host.playing() || host.hud_mode()!=HudMode::AllVisible || host.local_player().is_none() || w<190. || h<130. {
         astra_touch::show([w,h],vec![]);return
     }
     let u=ui.lock().unwrap_or_else(|e|e.into_inner());
@@ -44,13 +44,14 @@ pub fn draw(ui:&Mutex<Ui>,host:&dyn ClientHost,d:&mut dyn DrawContext) {
     let list=entry.map_or(&[][..],|v|v.2);
     let live=ready::slots(s.stand);
     if !u.menu {
+        let columns=if w>=380. {4}else{2};
         for (i,(id,txt)) in [(1,"JoJo"),(2,"Barra"),(3,if s.active==1 {"Voltar"}else{"Invocar"}),(7,"Item")].iter().enumerate(){
-            button(d,&mut hits,[4.+i as f32*39.,24.,37.,17.],*id,txt,(*id==2&&s.bar==1)||(*id==3&&s.active==1));
+            button(d,&mut hits,[4.+(i%columns) as f32*39.,24.+(i/columns) as f32*19.,37.,17.],*id,txt,(*id==2&&s.bar==1)||(*id==3&&s.active==1));
         }
-        if s.bar==1 && s.stand>0 {
-            let width=(w-8.).min(180.);
+        if s.bar==1 && s.stand>0 && w>=300. {
+            let width=(w*0.44).min(182.);
             let x=(w-width)*0.5;let y=h-54.;
-            let step=(width-39.)/9.;
+            let step=width/9.;
             d.fill([x,y-15.,width,37.],0xEC140F24);
             let selected=list.get(s.slot.wrapping_sub(1) as usize).copied().unwrap_or("Escolha um poder");
             let title=if live.contains(&s.slot){selected}else{"Escolha um poder"};
@@ -62,7 +63,7 @@ pub fn draw(ui:&Mutex<Ui>,host:&dyn ClientHost,d:&mut dyn DrawContext) {
                 let txt=if ok{i.to_string()}else{"-".into()};
                 button(d,&mut hits,[x+(i-1) as f32*step,y,step-1.,21.],if ok {10+i as u8}else{0},&txt,ok&&s.slot==i);
             }
-            button(d,&mut hits,[x+width-38.,y,38.,21.],if live.contains(&s.slot){4}else{0},"Usar",s.cooldown==0);
+            button(d,&mut hits,[x+(width-62.)/2.,y-36.,62.,18.],if live.contains(&s.slot)&&s.cooldown==0{4}else{0},"Usar poder",s.cooldown==0);
         }
     }else{
         let width=(w-10.).min(270.);let height=(h-8.).min(185.);

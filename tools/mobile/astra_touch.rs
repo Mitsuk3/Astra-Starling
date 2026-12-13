@@ -18,6 +18,7 @@ pub fn show(size:[f32;2], mut hits:Vec<Rect>) {
     }
     let mut lock=STATE.lock().unwrap_or_else(|e|e.into_inner());
     let s=lock.get_or_insert_with(Layout::default);
+    if hits.is_empty(){s.queue.clear();}
     s.hits=hits;
     s.rendered=Some(Instant::now());
 }
@@ -30,7 +31,7 @@ pub fn input(id:u64, start:bool, end:bool, p:[f32;2], playing:bool)->bool {
         if !start {return true}
     }
     if !playing || !start || s.held.len()>=16 ||
-       !s.rendered.is_some_and(|t|t.elapsed().as_millis()<2000) {return false}
+       !s.rendered.is_some_and(|t|t.elapsed().as_millis()<350) {return false}
     for &([x,y,w,h],action) in s.hits.iter().rev() {
         if p[0]>=x && p[1]>=y && p[0]<x+w && p[1]<y+h {
             s.held.push(id);
