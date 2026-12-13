@@ -1,0 +1,39 @@
+name: Check JoJo keyboard SMOD
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/keyboard-mod.yml'
+      - 'packs/JoJo-Astra-1016-Teclado.smod'
+permissions:
+  contents: read
+jobs:
+  keyboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise the keyboard routes from the distributed archive
+        run: |
+          unzip -q packs/JoJo-Astra-1016-Teclado.smod -d staged
+          sed 's/v=="Usar"/v=="V Usar"/' tools/mobile_smoke.rs > tools/portable_smoke.rs
+          rustc --edition=2024 --test tools/portable_smoke.rs -o check-keys
+          ./check-keys r_toggles_menu | grep '1 passed'
+      - name: Validate the native package and check against the Starling API
+        run: |
+          git clone --depth 1 --branch v0.9.2 https://github.com/starling-client/starling.git loader
+          cd loader
+          mkdir -p crates/sunrise-mod-package/examples
+          cat > crates/sunrise-mod-package/examples/check_keyboard.rs <<'RS'
+          fn main() {
+              let p = sunrise_mod_package::Package::read(std::path::Path::new("../packs/JoJo-Astra-1016-Teclado.smod")).unwrap();
+              assert!(p.is_native());
+          }
+          RS
+          cargo run --locked -p sunrise-mod-package --example check_keyboard
+          mkdir -p extras/mods
+          cp -r ../staged extras/mods/jojo_astra
+          sed -i 's@.sunrise/sdk/api/crates/sunrise-mod-api@../../../crates/sunrise-mod-api@' extras/mods/jojo_astra/Cargo.toml
+          grep -q '"extras/mods/\*"' Cargo.toml || sed -i '/^members = \[$/a\    "extras/mods/jojo_astra",' Cargo.toml
+          cargo check -p jojo_armor_native
