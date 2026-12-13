@@ -10,6 +10,7 @@ on:
       - 'tools/astra_pose_fix.py'
       - 'tools/test_astra_pose_fix.py'
       - 'tools/stand_pose_audit.rs'
+      - 'tools/mobile_smoke.rs'
       - 'tools/astra_summons.py'
       - 'tools/astra_powers.py'
       - 'tools/astra_mobile.py'
@@ -72,6 +73,8 @@ jobs:
           python3 tools/astra_mobile.py staged
           rustc --edition=2024 --test tools/mobile/astra_touch.rs -o touch-tests
           ./touch-tests
+          rustc --edition=2024 --test tools/mobile_smoke.rs -o panel-tests
+          ./panel-tests --test-threads=1
           (cd staged && zip -qr ../astra-server-data.zip data/jojomod/function/astra data/jojomod/tags/entity_type)
           python3 tools/audit_astra_v12.py jojo-original/JoJo_Starling_V0.17_Renderer_Fonte_Nativa.hmod source-v012.smod universal-combined.smod source-model-audit.json
           python3 tools/astra_pose_fix.py universal-combined.smod universal-models.smod jjr1-core
