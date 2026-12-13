@@ -151,17 +151,19 @@ PYCONTROLS
   # saves or accounts other than the disposable offline AstraQA profile.
   tesseract captures/12.png stdout --psm 11 2>/dev/null | tee captures/title.txt
   if grep -Eiq 'single[ ]?player|multiplayer|singlep|um jogador|AstraQA|Realms|Sunrise' captures/title.txt; then
-    adb shell input tap 640 352
+    solo=$(python3 tools/android_scene_buttons.py title captures/12.png)
+    adb shell input tap 640 "$solo"
     sleep 20
     capture 13
     tesseract captures/13.png stdout --psm 11 2>/dev/null | tee captures/world.txt
+    python3 tools/android_scene_buttons.py create captures/13.png
     # Allow commands on the local test world, then Create New World.
     adb shell input tap 486 425
     sleep 3
     capture 13b
     adb shell input tap 400 668
-    sleep 35
-    adb shell screenrecord --bit-rate 3200000 --size 960x540 --time-limit 150 /sdcard/astra.mp4 &
+    sleep 47
+    adb shell screenrecord --bit-rate 3200000 --size 960x540 --time-limit 170 /sdcard/astra.mp4 &
     recording=$!
     for n in $(seq 14 40); do
       sleep 5
@@ -181,4 +183,4 @@ PYCONTROLS
   fi
 fi
 
-test -s captures/40.png || { echo "::error::Test scene not reached"; exit 1; }
+test -s captures/astra.mp4 && test -s captures/40.png || { echo "::error::Test scene not reached"; exit 1; }
