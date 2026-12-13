@@ -12,6 +12,8 @@ on:
       - 'tools/test_astra_summons.py'
       - 'tools/astra_vehicles.py'
       - 'tools/check_astra_commands.py'
+      - 'tools/test_astra_content.py'
+      - 'tools/content_smoke.rs'
       - 'tools/astra_extension.py'
       - 'tools/test_astra_extension.py'
       - 'packs/Astra-Poderes.zip'
@@ -76,6 +78,12 @@ jobs:
           done
           python3 tools/check_astra_commands.py commands.json registries.json staged
           python3 tools/check_astra_commands.py commands.json registries.json staged Astra-Poderes.zip Astra-Encontros.zip
+      - name: Check declarations with the actual Starling 0.9.2 content reader
+        run: |
+          git clone --depth 1 --branch v0.9.2 https://github.com/starling-client/starling.git loader
+          mkdir -p loader/crates/sunrise-mod-package/examples
+          cp tools/content_smoke.rs loader/crates/sunrise-mod-package/examples/astra_content.rs
+          cargo run --locked --manifest-path loader/Cargo.toml -p sunrise-mod-package --example astra_content -- "$PWD/staged"
       - uses: actions/upload-artifact@v4
         with:
           name: Astra-universal-geometry
