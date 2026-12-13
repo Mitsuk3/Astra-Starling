@@ -137,31 +137,58 @@ PYCONTROLS
     echo "::error::Starling rejected content or bindings"
     exit 1
   fi
-  if tesseract captures/12.png stdout --psm 11 2>/dev/null | grep -Eiq 'single[ ]?player|multiplayer|singlep|um jogador'; then
-    echo "Title menu detected"
-    pt=$(tesseract captures/12.png stdout --psm 11 tsv 2>/dev/null | awk 'tolower($12) ~ /^singlep/ || tolower($12)=="jogador" {print int($7+$9/2),int($8+$10/2)}' | head -1)
-    if [[ -n "$pt" ]]; then
-      read -r x y <<< "$pt"
-      adb shell input tap "$x" "$y"
-      sleep 20
-      capture 13
-      pt=$(tesseract captures/13.png stdout --psm 11 tsv 2>/dev/null | awk 'tolower($12) ~ /^(create|criar)$/ && $8>400 {print int($7+$9/2),int($8+$10/2)}' | head -1)
-      if [[ -n "$pt" ]]; then
-        read -r x y <<< "$pt"
-        adb shell input tap "$x" "$y"
-        sleep 90
-        capture 14
-        sleep 60
-        capture 15
-        if adb logcat -d | grep -iE 'joined the game|local player.*spawn|created local player'; then
-          adb shell input keyevent 46
-          sleep 6
-          capture 16
-        fi
-      fi
+  # Fixed 1280x720 test profile, inspected on APK 1011. This AVD has no
+  # saves or accounts other than the disposable offline AstraQA profile.
+  tesseract captures/12.png stdout --psm 11 2>/dev/null | tee captures/title.txt
+  if grep -Eiq 'single[ ]?player|multiplayer|singlep|um jogador|AstraQA|Realms|Sunrise' captures/title.txt; then
+    adb shell input tap 640 352
+    sleep 20
+    capture 13
+    tesseract captures/13.png stdout --psm 11 2>/dev/null | tee captures/world.txt
+    # Allow commands on the local test world, then Create New World.
+    adb shell input tap 486 425
+    sleep 3
+    capture 13b
+    adb shell input tap 400 668
+    sleep 50
+    capture 14
+    sleep 85
+    capture 15
+    adb logcat -d | grep -iE 'jojo|joined the game|local player|spawn|failed to load|server.*start|world.*load|unknown (entity|item)|panicked at' | grep -v ' MESA ' | cut -c1-240 | tail -45 || true
+    # Use normal client controls on the empty single-player instance.
+    adb shell input keyevent 48
+    sleep 3
+    adb shell input text '/scoreboard%splayers%sset%s@s%sjstand%s15'
+    sleep 3
+    capture 16
+    adb shell input keyevent 66
+    sleep 5
+    adb shell input keyevent 111
+    sleep 2
+    capture 17
+    if tesseract captures/17.png stdout --psm 11 2>/dev/null | grep -Eiq 'back to game|resume|disconnect|save and quit|game menu'; then
+      adb shell input keyevent 111
+      sleep 3
     fi
+    adb shell input keyevent --longpress 35
+    sleep 3
+    adb shell input keyevent --longpress 57
+    sleep 4
+    adb shell input keyevent 135
+    sleep 4
+    capture 18
+    adb shell input keyevent 135
+    sleep 3
+    adb shell input keyevent --longpress 46
+    sleep 4
+    capture 19
+    adb shell input keyevent --longpress 46
+    sleep 2
+    adb shell input keyevent 14
+    sleep 2
+    adb shell input keyevent 50
+    capture 20
+  else
+    echo "::warning::No title menu detected"
   fi
-fi
-if [[ ! -e captures/13.png ]]; then
-  echo "::warning::No single-player navigation confirmed. Check the last screenshot."
 fi
