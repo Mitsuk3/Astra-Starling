@@ -1,0 +1,3 @@
+# Ponte de clipes V2.3 (candidata)
+
+O servidor pode enviar o nome de um clipe JJR1 da própria entidade usando o marcador de nome não visível `AstraClip|nome|ticks|bit`. O bit alterna em novas ativações. O cliente valida o formato, duração e existência do clipe antes de animar. Os sinais genéricos anteriores permanecem. Quadros totalmente colapsados por escala zero não são enviados ao desenho. O início é observado no cliente, não um relógio de servidor; latência e reentrada em alcance podem alterar a fase. Não representa integração do esqueleto do jogador nem registro de tipos de entidade. Precisa de compilação e validação Android com o datapack V2.3 e modelos correspondentes.

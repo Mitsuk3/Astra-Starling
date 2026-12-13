@@ -18,10 +18,24 @@ struct Sink<'a>{draw:&'a mut dyn BlockEntityDrawContext,sprite:&'a str}
 impl QuadSink for Sink<'_>{
     fn quad(&mut self,q:Quad)->Result<(),String>{
         let (corners,uv)=core::sdk_face(q)?;
+        // A scale-to-zero visibility track collapses all four corners. Do not submit it.
+        if corners.iter().all(|point| *point == corners[0]) { return Ok(()); }
         if self.draw.quad(self.sprite,corners,uv,0xFFFFFF){Ok(())}else{Err("Astra JJR1 draw failed".into())}
     }
 }
-struct Renderer{model:Model,sprite:String,animators:Mutex<HashMap<u32,(i64,Animator,Option<f32>)>>}
+// A marker carries only the name of an already loaded local clip, its duration and a restart bit.
+fn clip_marker(raw:&str)->Option<(&str,u32,u8)>{
+    if raw.len()>128{return None}
+    let mut fields=raw.split('|');
+    if fields.next()? != "AstraClip" {return None}
+    let clip=fields.next()?;
+    if clip.is_empty() || clip.len()>96 || !clip.bytes().all(|c|c.is_ascii_alphanumeric() || b"_.- ".contains(&c)){return None}
+    let ticks=fields.next()?.parse::<u32>().ok()?;
+    let restart=fields.next()?.parse::<u8>().ok()?;
+    if !(1..=1200).contains(&ticks)||restart>1||fields.next().is_some(){return None}
+    Some((clip,ticks,restart))
+}
+struct Renderer{model:Model,sprite:String,animators:Mutex<HashMap<u32,(i64,Animator,Option<f32>,Option<(String,f32)>)>>}
 impl EntityRenderer for Renderer{
     fn submit(&self,entity:&EntityRenderState,draw:&mut dyn BlockEntityDrawContext)->Result<(),String>{
         let seconds=entity.age/20.0;
@@ -31,17 +45,31 @@ impl EntityRenderer for Renderer{
         let pose={
             let now=draw.game_time();
             let mut states=self.animators.lock().map_err(|_|"animation lock")?;
-            states.retain(|_,(last,_,_)|now>=*last && now.saturating_sub(*last)<=1200);
+            states.retain(|_,(last,_,_,_)|now>=*last && now.saturating_sub(*last)<=1200);
             if states.len()>=512&&!states.contains_key(&entity.id){
-                if let Some(old)=states.iter().min_by_key(|(_, (last,_,_))|*last).map(|(id,_)|*id){states.remove(&old);}
+                if let Some(old)=states.iter().min_by_key(|(_, (last,_,_,_))|*last).map(|(id,_)|*id){states.remove(&old);}
             }
-            let (last,animator,strike)=states.entry(entity.id).or_default();
+            let (last,animator,strike,marker)=states.entry(entity.id).or_default();
             *last=now;
             let attack=entity.render_data(super::astra_strike_key()).copied();
             if attack.is_some() {
                 if strike.is_none_or(|t|t>seconds){*strike=Some(seconds);}
             } else {*strike=None;}
-            let visual=event.or_else(||{
+            let raw=entity.render_data(super::astra_clip_key());
+            let named=raw.and_then(|s|clip_marker(s)).filter(|(clip,_,_)|self.model.has_clip(clip));
+            let named_event=if let (Some(raw),Some((clip,ticks,restart)))=(raw,named){
+                if marker.as_ref().is_none_or(|(old,start)|old!=raw || *start>seconds){
+                    *marker=Some((raw.clone(),seconds));
+                }
+                let start=marker.as_ref().map(|(_,t)|*t).unwrap_or(seconds);
+                let duration=ticks as f32/20.0;
+                (seconds<start+duration).then(||ActionEvent{
+                    entity:entity.id,sequence:(u64::from(start.to_bits())<<1)|u64::from(restart),
+                    start_age:start,duration,clip:clip.into()
+                })
+            }else{*marker=None;None};
+            let visual=event.or(named_event).or_else(||{
+                if named.is_some(){return None}
                 let (clip,start,duration)=if let Some(t)=*strike {
                     if attack==Some(true) {
                         (self.model.first_clip(&["barrage","poison_barrage"]),t,1.2)
@@ -113,4 +141,18 @@ pub(super) fn renderers()->BTreeMap<String,Arc<dyn EntityRenderer>>{
         }
     }
     base
+}
+
+#[cfg(test)]
+mod marker_tests{
+    use super::clip_marker;
+    #[test] fn accepts_named_clip_and_restart(){
+        assert_eq!(clip_marker("AstraClip|wormhole_teleport|24|1"),Some(("wormhole_teleport",24,1)));
+        assert_eq!(clip_marker("AstraClip|summon|20|0"),Some(("summon",20,0)));
+    }
+    #[test] fn rejects_invalid_markers(){
+        for s in ["AstraClip|../foo|20|0","AstraClip|idle|0|1","AstraClip|idle|1201|1","AstraClip|idle|20|2","AstraClip|idle|20|0|extra","Astra · Ataque"]{
+            assert!(clip_marker(s).is_none(),"{s}");
+        }
+    }
 }

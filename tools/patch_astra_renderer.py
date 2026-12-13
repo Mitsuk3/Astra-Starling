@@ -58,11 +58,20 @@ change(mob,'''        equipment,
         astra_state.set_render_data(super::native_entity_renderers::astra_strike_key(),
             m.custom_name.as_deref()==Some("Astra · Barragem"));
     }
+    if m.kind.id.starts_with("jojo_starling:") {
+        if let Some(name)=m.custom_name.as_deref().filter(|s|s.starts_with("AstraClip|") && s.len()<=128) {
+            astra_state.set_render_data(super::native_entity_renderers::astra_clip_key(), name.to_owned());
+        }
+    }
     astra_state
 }''')
 entity.write_text(entity.read_text()+'''
 pub(super) fn astra_strike_key() -> &'static mod_api::RenderDataKey<bool> {
     static KEY: OnceLock<mod_api::RenderDataKey<bool>> = OnceLock::new();
     KEY.get_or_init(|| mod_api::RenderDataKey::new(mod_api::Identifier::parse("jojomod:strike").unwrap()))
+}
+pub(super) fn astra_clip_key() -> &'static mod_api::RenderDataKey<String> {
+    static KEY: OnceLock<mod_api::RenderDataKey<String>> = OnceLock::new();
+    KEY.get_or_init(|| mod_api::RenderDataKey::new(mod_api::Identifier::parse("jojomod:clip_marker").unwrap()))
 }
 ''')
