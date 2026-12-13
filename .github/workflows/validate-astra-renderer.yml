@@ -11,6 +11,9 @@ on:
       - 'tools/astra_powers.py'
       - 'tools/test_astra_summons.py'
       - 'tools/astra_vehicles.py'
+      - 'tools/astra_extension.py'
+      - 'tools/test_astra_extension.py'
+      - 'packs/Astra-Poderes.zip'
       - 'tools/astra_encounters.py'
       - 'tools/test_astra_encounters.py'
       - 'packs/Astra-Encontros.zip'
@@ -52,6 +55,8 @@ jobs:
           python3 tools/astra_vehicles.py --builtin staged --pack JoJo-Frota-1.15.2.zip --astra-pack JoJo-Frota-Astra.zip
           python3 tools/import_jjr1.py jojo-original/JoJo_Starling_V0.17_Renderer_Fonte_Nativa.hmod universal-models.smod universal-combined.smod --engine jjr1-core --builtin staged
           python3 tools/astra_encounters.py Astra-Encontros.zip --stage staged
+          python3 tools/astra_extension.py staged Astra-Poderes.zip
+          cmp Astra-Poderes.zip packs/Astra-Poderes.zip
           test "$(grep -c Barragem staged/src/catalog.rs)" = 12
           test "$(grep -c 'if score @s jslot' staged/data/jojomod/function/astra/powers/dispatch.mcfunction)" = 61
           grep -F 'text::TextContent' staged/src/gameplay.rs
@@ -73,4 +78,5 @@ jobs:
             astra-server-data.zip
             JoJo-Frota-*.zip
             Astra-Encontros.zip
+            Astra-Poderes.zip
           if-no-files-found: error
