@@ -26,12 +26,33 @@ def export(stage, data, output):
             text='\n'.join(l for l in text.splitlines() if 'for key in mod_api::astra_touch::take()' not in l)
             text=text.replace('astra_touch::show([w,h],vec![]);','').replace('astra_touch::show([w,h],hits);','')
             assert 'astra_touch' not in text
-            text=text.replace('[(1,"JoJo"),(2,"Barra"),(3,if s.active==1 {"Voltar"}else{"Invocar"})]', '[(1,"R Menu"),(2,"LAlt"),(3,"G Stand")]')
-            text=text.replace('4}else{0},"Usar"', '4}else{0},"V Usar"').replace('1," X",false','1," R",false')
-            text=text.replace('{"Poderes"}else{"Árvore"}','{"H Poderes"}else{"H Árvore"}').replace('(2,"Barra"),(3,if s.active==1{"Recolher"}else{"Invocar"}),(5,"ACT")','(2,"Alt esq."),(3,"G Stand"),(5,"X ACT")')
+            text=text.split('type Targets=')[0]+(Path(__file__).parent/'keyboard/layout.rs').read_text()
+            text=text.replace("if u.snapshot.is_some_and(|s|s.bar==1) && u.age<100",
+                              "if u.snapshot.is_some_and(|s|s.bar==1 || u.menu) && u.age<100")
+            text=text.replace("        if u.snapshot.is_some_and(|s|ready::slots(s.stand).contains(&slot)", """        if u.tree && u.menu {
+            if slot<=6 {cmds.push(format!("/trigger jbuy set {slot}"));}
+        }else if u.snapshot.is_some_and(|s|ready::slots(s.stand).contains(&slot)""")
+        if src.name=='lib.rs':
+            text=text.replace('fn key_mapping_pre(&self, _:','fn key_mapping_pre(&self, host:').replace('if event.pressed && gameplay::select_key','if event.pressed && !host.is_input_captured() && gameplay::select_key')
         items['src/'+src.name]=text.encode()
+    gui="assets/jojomod/textures/gui/"
+    dest=gui+"sprites/astra/"
+    for path,b in list(items.items()):
+        if path.startswith(gui+'abilities/') and path.endswith('.png'):
+            items[dest+Path(path).name]=b
+    for i,name in enumerate("7_4 5_2 7_3 7_1 19_0 8_3 15_0 30_1 7_5".split(),1):
+        items[dest+f"weather_{i}.png"]=items[dest+name+'.png']
+    items[dest+'portrait.png']=(Path(__file__).parent/'keyboard/weather.png').read_bytes()
     with ZipFile(output,'w',ZIP_DEFLATED,compresslevel=9) as z:
         for key,b in sorted(items.items()): z.writestr(key,b)
+    gui="assets/jojomod/textures/gui/"
+    dest=gui+"sprites/astra/"
+    for path,b in list(items.items()):
+        if path.startswith(gui+'abilities/') and path.endswith('.png'):
+            items[dest+Path(path).name]=b
+    for i,name in enumerate("7_4 5_2 7_3 7_1 19_0 8_3 15_0 30_1 7_5".split(),1):
+        items[dest+f"weather_{i}.png"]=items[dest+name+'.png']
+    items[dest+'portrait.png']=(Path(__file__).parent/'keyboard/weather.png').read_bytes()
     with ZipFile(output) as z:
         assert z.testzip() is None
         print(len(z.namelist()),'entries. Native source, compilation required.')

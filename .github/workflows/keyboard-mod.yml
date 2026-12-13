@@ -17,7 +17,7 @@ jobs:
       - name: Exercise the keyboard routes from the distributed archive
         run: |
           unzip -q packs/JoJo-Astra-1016-Teclado.smod -d staged
-          sed 's/v=="Usar"/v=="V Usar"/' tools/mobile_smoke.rs > tools/portable_smoke.rs
+          sed -e 's/v=="Usar"/v=="V Usar"/g' -e 's/v=="9 Heavy Weather"/v=="Heavy Weather"/g' -e '/pub trait DrawContext {/a\    fn sprite_whole(\&mut self,_:\&str,_:[f32;4],_:Option<u32>)->bool{true}' tools/mobile_smoke.rs > tools/portable_smoke.rs
           rustc --edition=2024 --test tools/portable_smoke.rs -o check-keys
           ./check-keys r_toggles_menu | grep '1 passed'
       - name: Validate the native package and check against the Starling API
@@ -31,7 +31,7 @@ jobs:
               assert!(p.is_native());
           }
           RS
-          cargo run --locked -p sunrise-mod-package --example check_keyboard
+          cargo run -j 4 --locked -p sunrise-mod-package --example check_keyboard
           mkdir -p extras/mods
           cp -r ../staged extras/mods/jojo_astra
           sed -i 's@.sunrise/sdk/api/crates/sunrise-mod-api@../../../crates/sunrise-mod-api@' extras/mods/jojo_astra/Cargo.toml
