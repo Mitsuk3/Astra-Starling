@@ -169,17 +169,12 @@ PYCONTROLS
     sleep 3
     capture 13b
     adb shell input tap 400 668
-    sleep 60
+    sleep 104
     adb shell screenrecord --bit-rate 3200000 --size 960x540 --time-limit 170 /sdcard/astra.mp4 &
     recording=$!
     for n in $(seq 14 40); do
       sleep 5
       capture "$n"
-      if [[ "$n" = 25 || "$n" = 29 || "$n" = 38 ]]; then
-        adb shell input keyevent 135
-      fi
-      if [[ "$n" = 26 || "$n" = 32 ]]; then adb shell input swipe 150 567 151 490 900; fi
-      if [[ "$n" = 31 ]]; then adb shell input keyevent --longpress 46; fi
     done
     wait "$recording" || true
     adb pull /sdcard/astra.mp4 captures/astra.mp4 || true

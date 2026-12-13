@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from zipfile import ZipFile,ZIP_DEFLATED
 
-FORMS=[(15,"star_platinum","Star Platinum"),(14,"the_world","The World"),(3,"gold_experience","Gold Experience"),(5,"ger","Gold Experience Requiem"),(1,"king_crimson","King Crimson")]
+FORMS=[(5,"ger","Gold Experience Requiem"),(3,"gold_experience","Gold Experience"),(15,"star_platinum","Star Platinum"),(14,"the_world","The World"),(1,"king_crimson","King Crimson")]
 def build(directory):
     directory=Path(directory)/"sunrise-mods"
     directory.mkdir(parents=True,exist_ok=True)
@@ -23,17 +23,18 @@ capabilities = ["registries"]
         fn("tick",["execute as @a at @s run function astraqa:player"])
         fn("start",["time set noon","gamemode creative @s","weather clear",
             "fill ~-6 ~3 ~-6 ~6 ~3 ~7 minecraft:smooth_stone",
-            "tp @s ~ ~4 ~ 0 9","scoreboard players set @s jstand 15",
+            "fill ~-6 ~4 ~-6 ~6 ~10 ~7 minecraft:air",
+            "tp @s ~ ~4 ~ 0 9","scoreboard players set @s jstand 5",
             "scoreboard players set @s jsummon 1"])
         lines=["scoreboard players add @s qa_time 1",
                "execute if score @s qa_time matches 40 run function astraqa:start",
-               "execute if score @s qa_time matches 1000.. run scoreboard players set @s qa_time 100"]
+               "execute if score @s qa_time matches 600.. run scoreboard players set @s qa_time 100"]
         for i,(stand,key,label) in enumerate(FORMS):
-            start=100+i*180
+            start=100+i*100
             lines.extend([f"execute if score @s qa_time matches {start} run scoreboard players set @s jstand {stand}",
-                f'execute if score @s qa_time matches {start+30}..{start+170} if entity @e[type=jojo_starling:{key},tag=astra_bound,distance=..5] run title @s actionbar {{"text":"{label} • invocado","color":"gold"}}'])
-            # For front-facing inspection, move only the summoned Stand for half a cycle.
-            lines.append(f"execute if score @s qa_time matches {start+40}..{start+130} run tp @e[type=jojo_starling:{key},tag=astra_bound,distance=..5,limit=1] ~ ~0.2 ~3.4 180 0")
+                f'execute if score @s qa_time matches {start+5}..{start+99} if entity @e[type=jojo_starling:{key},tag=astra_bound,distance=..5] run title @s actionbar {{"text":"{label} • invocado","color":"gold"}}'])
+            # For front-facing inspection, move only the summoned Stand during the full cycle.
+            lines.append(f"execute if score @s qa_time matches {start}..{start+99} run tp @e[type=jojo_starling:{key},tag=astra_bound,distance=..5,limit=1] ~ ~0.06 ~2.85 180 0")
         fn("player",lines)
 
 if __name__=="__main__":
