@@ -11,6 +11,7 @@ struct Layout {
 }
 static STATE: Mutex<Option<Layout>> = Mutex::new(None);
 
+/// Publish the currently visible controls in logical HUD units.
 pub fn show(size:[f32;2], mut hits:Vec<Rect>) {
     for (r,_) in &mut hits {
         for i in 0..4 {r[i]/=size[i%2].max(1.0);}
@@ -20,6 +21,7 @@ pub fn show(size:[f32;2], mut hits:Vec<Rect>) {
     s.hits=hits;
     s.rendered=Some(Instant::now());
 }
+/// Return whether the HUD owns this finger and enqueue a tap on initial contact.
 pub fn input(id:u64, start:bool, end:bool, p:[f32;2], playing:bool)->bool {
     let mut lock=STATE.lock().unwrap_or_else(|e|e.into_inner());
     let Some(s)=lock.as_mut() else {return false};
@@ -38,10 +40,12 @@ pub fn input(id:u64, start:bool, end:bool, p:[f32;2], playing:bool)->bool {
     }
     false
 }
+/// Drain pending taps on the client tick thread.
 pub fn take()->Vec<u8>{
     let mut lock=STATE.lock().unwrap_or_else(|e|e.into_inner());
     lock.as_mut().map(|s|std::mem::take(&mut s.queue)).unwrap_or_default()
 }
+/// Release stale targets and input when the world closes.
 pub fn reset(){*STATE.lock().unwrap_or_else(|e|e.into_inner())=None;}
 #[test]
 fn mobile_tap_once(){

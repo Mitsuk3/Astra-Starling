@@ -180,7 +180,7 @@ jobs:
           p=upstream/crates/sunrise-client-gameplay/src/game/modding
           python3 tools/import_jjr1.py jojo-original/JoJo_Starling_V0.17_Renderer_Fonte_Nativa.hmod universal-models.smod universal-combined.smod --engine "$p/astra_jjr1" --builtin upstream/extras/mods/jojo_astra
           python3 tools/astra_mobile.py upstream/extras/mods/jojo_astra upstream
-          git -C upstream add crates/sunrise-mod-api/src/{lib,astra_touch}.rs crates/sunrise-client-gameplay/src/game/starling/touch/mod.rs
+          git -C upstream add crates/sunrise-mod-vocab/src/{lib,astra_touch}.rs crates/sunrise-client-gameplay/src/game/starling/touch/mod.rs
           cat tools/astra_renderer/jjr1_limits.rs >> "$p/astra_jjr1/mod.rs"
           python3 tools/astra_pose_fix.py universal-combined.smod universal-models.smod "$p/astra_jjr1"
           python3 -m pip install --quiet Pillow==11.3.0

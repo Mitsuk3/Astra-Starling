@@ -37,7 +37,7 @@ from mobile import weather_powers
 EXTRA.update(weather_powers.EXTRA)
 
 def attach(root):
-    api=root/'crates/sunrise-mod-api/src'
+    api=root/'crates/sunrise-mod-vocab/src'
     shutil.copyfile(HERE/'astra_touch.rs',api/'astra_touch.rs')
     with (api/'lib.rs').open('a') as f:f.write('\n#[doc(hidden)] pub mod astra_touch;\n')
     touch=root/'crates/sunrise-client-gameplay/src/game/starling/touch/mod.rs'
