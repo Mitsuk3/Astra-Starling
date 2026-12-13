@@ -34,10 +34,14 @@ impl ClientHost for Screen{
 }
 impl DrawContext for Screen{
     fn size(&self)->[f32;2]{self.size}
-    fn fill(&mut self,[x,y,w,h]:[f32;4],_:u32){
+    fn fill(&mut self,[x,y,w,h]:[f32;4],col:u32){
+        println!("RECT {x} {y} {w} {h} {col:08X}");
         assert!(x>=0.&&y>=0.&&w>=0.&&h>=0.&&x+w<=self.size[0]+0.01&&y+h<=self.size[1]+0.01);
     }
-    fn text_scaled(&mut self,t:&str,_:[f32;2],_:f32,_:u32,_:bool){self.text.push(t.to_owned())}
+    fn text_scaled(&mut self,t:&str,[x,y]:[f32;2],s:f32,c:u32,_:bool){
+        println!("TEXT {x} {y} {s} {c:08X} {t}");
+        self.text.push(t.to_owned())
+    }
 }
 fn report(bar:i32,slot:i32)->Text{
     Text{content:text::TextContent::Literal(format!("[ASTRAJOJO12]7,1,{bar},{slot},10,100,0,0,0,0,0,0,0,0")),children:vec![]}
@@ -57,13 +61,16 @@ fn panel_selection_activation_and_upgrades(){
     gameplay::tick(&ui,&mut host);
     assert_eq!(host.commands,["/trigger jstatus set 1"]);
     assert!(gameplay::receive(&ui,&report(0,0)));
+    println!("PANEL menu");
     gameplay::draw(&ui,&host,&mut d);
     assert!(d.text.iter().any(|s|s=="9 Heavy Weather"));
     tap(100.,171.);
     gameplay::tick(&ui,&mut host);
     assert!(host.commands.ends_with(&["/trigger jhotbar set 1".into(),"/trigger jselect set 9".into(),"/trigger jstatus set 1".into()]));
     assert!(gameplay::receive(&ui,&report(1,9)));
+    println!("PANEL bar");
     gameplay::draw(&ui,&host,&mut d);
+    println!("PANEL end");
     tap(300.,186.);
     gameplay::tick(&ui,&mut host);
     assert!(host.commands.iter().any(|s|s=="/trigger jability set 1"));
@@ -71,8 +78,10 @@ fn panel_selection_activation_and_upgrades(){
     gameplay::tick(&ui,&mut host);
     assert!(host.commands.iter().any(|s|s=="/trigger jselect set 2"));
     tap(16.,32.);gameplay::tick(&ui,&mut host);gameplay::draw(&ui,&host,&mut d);
+    println!("PANEL tree");
     tap(100.,195.);gameplay::tick(&ui,&mut host);gameplay::draw(&ui,&host,&mut d);
     assert!(d.text.iter().any(|s|s.contains("Força 0")));
+    println!("PANEL end");
     tap(120.,70.);gameplay::tick(&ui,&mut host);
     assert!(host.commands.iter().any(|s|s=="/trigger jbuy set 1"));
     for size in [[190.,130.],[320.,180.],[427.,240.],[640.,360.]]{

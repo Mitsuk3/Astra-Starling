@@ -74,7 +74,8 @@ jobs:
           rustc --edition=2024 --test tools/mobile/astra_touch.rs -o touch-tests
           ./touch-tests
           rustc --edition=2024 --test tools/mobile_smoke.rs -o panel-tests
-          ./panel-tests --test-threads=1
+          ./panel-tests --test-threads=1 --nocapture > panel-layout.txt
+          tail -3 panel-layout.txt
           (cd staged && zip -qr ../astra-server-data.zip data/jojomod/function/astra data/jojomod/tags/entity_type)
           python3 tools/audit_astra_v12.py jojo-original/JoJo_Starling_V0.17_Renderer_Fonte_Nativa.hmod source-v012.smod universal-combined.smod source-model-audit.json
           python3 tools/astra_pose_fix.py universal-combined.smod universal-models.smod jjr1-core
@@ -87,6 +88,10 @@ jobs:
           rustc --edition=2024 --test jjr1-core/mod.rs -o jjr1-tests
           ./jjr1-tests --nocapture | tee animation-audit.txt
           cp universal-models.smod universal-models.hmod
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Astra-HUD-coordinates
+          path: panel-layout.txt
       - name: Lint 26.3 command paths, registries and function references
         run: |
           for part in commands registries; do
