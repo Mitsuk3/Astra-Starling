@@ -11,6 +11,9 @@ on:
       - 'tools/astra_powers.py'
       - 'tools/test_astra_summons.py'
       - 'tools/astra_vehicles.py'
+      - 'tools/astra_encounters.py'
+      - 'tools/test_astra_encounters.py'
+      - 'packs/Astra-Encontros.zip'
       - 'tools/test_astra_vehicles.py'
       - 'packs/JoJo-Frota-*.zip'
       - 'tools/audit_astra_v12.py'
@@ -48,6 +51,9 @@ jobs:
           unzip -q source-v012.smod -d staged
           python3 tools/astra_vehicles.py --builtin staged --pack JoJo-Frota-1.15.2.zip --astra-pack JoJo-Frota-Astra.zip
           python3 tools/import_jjr1.py jojo-original/JoJo_Starling_V0.17_Renderer_Fonte_Nativa.hmod universal-models.smod universal-combined.smod --engine jjr1-core --builtin staged
+          python3 tools/astra_encounters.py Astra-Encontros.zip --stage staged
+          test "$(grep -c Barragem staged/src/catalog.rs)" = 12
+          test "$(grep -c 'if score @s jslot' staged/data/jojomod/function/astra/powers/dispatch.mcfunction)" = 61
           grep -F 'text::TextContent' staged/src/gameplay.rs
           (cd staged && zip -qr ../astra-server-data.zip data/jojomod/function/astra data/jojomod/tags/entity_type)
           cat tools/astra_renderer/jjr1_limits.rs >> jjr1-core/mod.rs
@@ -66,4 +72,5 @@ jobs:
             animation-audit.txt
             astra-server-data.zip
             JoJo-Frota-*.zip
+            Astra-Encontros.zip
           if-no-files-found: error
