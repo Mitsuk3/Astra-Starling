@@ -1,4 +1,4 @@
-# Extensões opcionais do Astra 1009
+# Extensões opcionais do Astra 1012
 
 [Baixar Astra-Poderes.zip](https://raw.githubusercontent.com/Mitsuk3/Astra-Starling/astra-universal-sdk/packs/Astra-Poderes.zip) · [Baixar Astra-Encontros.zip](https://raw.githubusercontent.com/Mitsuk3/Astra-Starling/astra-universal-sdk/packs/Astra-Encontros.zip) · [Controles da versão base](BARRA_1009.md)
 
@@ -55,4 +55,4 @@ Em Sobrevivência ou Aventura, aproxime-se a até 10 blocos de um chefe. O aviso
 
 ## Verificação
 
-A [auditoria automatizada](https://github.com/Mitsuk3/Astra-Starling/actions/runs/49059664018) reconstrói o catálogo, confere os identificadores dos oito NPCs e chefes, recria as 85 rotas e compara o ZIP de poderes com a versão publicada. Os testes simulam parte dos comandos de placar para dois jogadores e conferem ativação, custo, cancelamento e troca de forma. Ainda falta testar as funções no interpretador do jogo e em um servidor multiplayer real.
+A [auditoria automatizada](https://github.com/Mitsuk3/Astra-Starling/actions/runs/49102557099) reconstrói o catálogo, confere os identificadores dos oito NPCs e chefes, recria as 85 rotas e compara o ZIP de poderes com a versão publicada. Os testes simulam parte dos comandos de placar para dois jogadores e conferem ativação, custo, cancelamento e troca de forma. Ainda falta testar as funções no interpretador do jogo e em um servidor multiplayer real.

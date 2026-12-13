@@ -1,4 +1,4 @@
-# Barra de poderes • APK 1009
+# Barra de poderes • APK 1012
 
 G invoca ou recolhe o Stand. Alt esquerdo alterna a barra. Selecione o número e use V. A tabela mostra as rotas adicionais ao controle da invocação e dos ACTs. Os tempos usam 20 ticks por segundo. As 61 linhas incluem repetições do mesmo efeito entre formas. Veja também as [85 combinações opcionais](EXTENSOES_1009.md).
 

@@ -1,6 +1,6 @@
 # Astra Starling Universal V1.2
 
-[Progresso, controles e testes](docs/PROGRESSO_V12.md) · [Inventário de animações](docs/CLIPES_V12.md) · [APK ARM64 1009 e modelos](https://github.com/Mitsuk3/Astra-Starling/actions/runs/49058917899/artifacts/16654355203) · [Barra de poderes](docs/BARRA_1009.md) · [Extensões opcionais](docs/EXTENSOES_1009.md) · [Captura do teste no emulador](docs/android/1009-inicio.png)
+[Progresso, controles e testes](docs/PROGRESSO_V12.md) · [Inventário de animações](docs/CLIPES_V12.md) · [APK ARM64 1012 e modelos](https://github.com/Mitsuk3/Astra-Starling/actions/runs/49102557020/artifacts/16672560762) · [Barra de poderes](docs/BARRA_1009.md) · [Extensões opcionais](docs/EXTENSOES_1009.md) · [Captura da versão 1011 no emulador](docs/android/1011-jogo.jpg)
 
 [Veículos redesenhados e capturas do Forge](packs/README.md) · [Baixar para Forge 1.15.2](https://raw.githubusercontent.com/Mitsuk3/Astra-Starling/astra-universal-sdk/packs/JoJo-Frota-1.15.2.zip) · [Baixar para Astra](https://raw.githubusercontent.com/Mitsuk3/Astra-Starling/astra-universal-sdk/packs/JoJo-Frota-Astra.zip)
 

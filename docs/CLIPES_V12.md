@@ -1,6 +1,6 @@
 # Inventário de animações da V1.2
 
-[A auditoria da versão 1009](https://github.com/Mitsuk3/Astra-Starling/actions/runs/49059981660) leu os 88 modelos e amostrou 448 clipes na CPU. A tabela cruza os nomes originais com o catálogo do servidor. Um traço indica ausência de rota ou clipe. A coluna de golpe mostra a primeira opção compatível com o ataque implementado. A [barra de poderes](BARRA_1009.md) identifica os 12 slots de barragem. A animação usa o clipe barrage ou poison_barrage do próprio modelo. Os outros clipes disponíveis ainda precisam de ligação com seus eventos.
+[A auditoria da versão 1012](https://github.com/Mitsuk3/Astra-Starling/actions/runs/49102557099) leu os 88 modelos e amostrou 448 clipes na CPU. A tabela cruza os nomes originais com o catálogo do servidor. Um traço indica ausência de rota ou clipe. A coluna de golpe mostra a primeira opção compatível com o ataque implementado. A [barra de poderes](BARRA_1009.md) identifica os 12 slots de barragem. A animação usa o clipe barrage ou poison_barrage do próprio modelo. Os outros clipes disponíveis ainda precisam de ligação com seus eventos.
 
 | Modelo | ID físico | Slot de ataque | Clipe de golpe | Clipes originais |
 |---|---:|---:|---|---|

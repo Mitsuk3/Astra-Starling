@@ -1,6 +1,6 @@
 # Pacotes do Astra e do Forge
 
-[Instalar os pacotes opcionais de poderes, chefes e moradores do Astra 1009](../docs/EXTENSOES_1009.md)
+[Instalar os pacotes opcionais de poderes, chefes e moradores do Astra 1012](../docs/EXTENSOES_1009.md)
 
 ## Veículos de JoJo Bizarre Survival
 
@@ -8,7 +8,7 @@
 
 Para o Forge, mantenha o mod instalado. Coloque o ZIP fechado em `resourcepacks` e ative-o acima de **Recursos de mods** nas opções do Minecraft. Para desfazer a troca, desative o pacote. Cada jogador precisa ativá-lo em seu cliente.
 
-A versão para o Astra usa os três identificadores do catálogo e o formato de recursos 97.1. A compilação 1009 já inclui os recursos dos três itens. Para aplicá-los em versões anteriores, importe o ZIP na aba **Resource Pack**. Essa versão altera os recursos dos itens e ainda precisa de teste no Android. As entidades dirigíveis dependem do port das mecânicas de transporte.
+A versão para o Astra usa os três identificadores do catálogo e o formato de recursos 97.1. A compilação 1012 já inclui os recursos dos três itens. Para aplicá-los em versões anteriores, importe o ZIP na aba **Resource Pack**. Essa versão altera os recursos dos itens e ainda precisa de teste no Android. As entidades dirigíveis dependem do port das mecânicas de transporte.
 
 ## Capturas do Forge 1.15.2 com a V17.42.2
 
