@@ -74,10 +74,17 @@ fi
 sleep 25
 capture 08
 sleep 64
-for attempt in {1..9}; do
+for attempt in {1..17}; do
   sleep 12
   capture 09
-  if tesseract captures/09.png stdout --psm 11 2>/dev/null | grep -Eiq 'Java 25|SIGABRT|something went wrong|assembler'; then break; fi
+  prompt=$(tesseract captures/09.png stdout --psm 11 2>/dev/null)
+  if grep -Eiq 'hash differs|not the file Mojang|timed out|connection reset|error sending request' <<< "$prompt"; then
+    echo "Retrying failed resource download with normal launcher integrity checks"
+    adb shell input tap 764 410
+    sleep 8
+    continue
+  fi
+  if grep -Eiq 'Java 25|SIGABRT|something went wrong|assembler' <<< "$prompt"; then break; fi
 done
 adb shell df -h /data
 # Java 25 can abort in assembler_aarch64 under ARM translation. Use Starling's
@@ -150,7 +157,7 @@ PYCONTROLS
   # Fixed 1280x720 test profile, inspected on APK 1011. This AVD has no
   # saves or accounts other than the disposable offline AstraQA profile.
   tesseract captures/12.png stdout --psm 11 2>/dev/null | tee captures/title.txt
-  if grep -Eiq 'single[ ]?player|multiplayer|singlep|um jogador|AstraQA|Realms|Sunrise' captures/title.txt; then
+  if python3 tools/android_scene_buttons.py title captures/12.png; then
     solo=$(python3 tools/android_scene_buttons.py title captures/12.png)
     adb shell input tap 640 "$solo"
     sleep 20
