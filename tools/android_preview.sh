@@ -55,15 +55,16 @@ tesseract captures/05.png stdout --psm 11 2>/dev/null | grep -Ei 'sure|most serv
 adb shell input tap 765 412
 sleep 3
 capture 06
-adb shell input tap 613 321
+adb shell input tap 613 339
 sleep 2
 adb shell input text AstraQA
-sleep 1
+sleep 2
+capture 06b
 adb shell input keyevent 66
 sleep 2
 capture 07
-if tesseract captures/07.png stdout --psm 11 2>/dev/null | grep -Ei 'save|offline profile|AstraQA'; then
-  adb shell input tap 865 487
+if tesseract captures/07.png stdout --psm 11 2>/dev/null | grep -Ei 'save|use profile|AstraQA'; then
+  adb shell input tap 768 435
 fi
 sleep 25
 capture 08
