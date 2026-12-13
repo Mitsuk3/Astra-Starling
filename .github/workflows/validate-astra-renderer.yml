@@ -10,6 +10,9 @@ on:
       - 'tools/astra_summons.py'
       - 'tools/astra_powers.py'
       - 'tools/test_astra_summons.py'
+      - 'tools/astra_vehicles.py'
+      - 'tools/test_astra_vehicles.py'
+      - 'packs/JoJo-Frota-*.zip'
       - 'tools/audit_astra_v12.py'
       - 'tools/patch_astra_renderer.py'
       - '.github/workflows/validate-astra-renderer.yml'
@@ -43,6 +46,7 @@ jobs:
           git clone https://github.com/Mitsuk3/JoJo-Starling.git jojo-original
           git -C jojo-original checkout --detach 80ba8adc3e55d4aa997ced51344c5611dcfda0b5
           unzip -q source-v012.smod -d staged
+          python3 tools/astra_vehicles.py --builtin staged --pack JoJo-Frota-1.15.2.zip --astra-pack JoJo-Frota-Astra.zip
           python3 tools/import_jjr1.py jojo-original/JoJo_Starling_V0.17_Renderer_Fonte_Nativa.hmod universal-models.smod universal-combined.smod --engine jjr1-core --builtin staged
           grep -F 'text::TextContent' staged/src/gameplay.rs
           (cd staged && zip -qr ../astra-server-data.zip data/jojomod/function/astra data/jojomod/tags/entity_type)
@@ -61,4 +65,5 @@ jobs:
             model-audit.json
             animation-audit.txt
             astra-server-data.zip
+            JoJo-Frota-*.zip
           if-no-files-found: error
