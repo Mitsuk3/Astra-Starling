@@ -13,7 +13,10 @@ def import_pack(source, clothes, target, engine=None, builtin=None):
         new = "Registrar, Text, text::TextContent};"
         if code.count(old) + code.count(new) != 1:
             raise ValueError("Unexpected Starling HUD imports")
-        gameplay.write_text(code.replace(old, new).replace("ACT {}t", "Recarga {}t"))
+        code=code.replace(old,new).replace("ACT {}t", "Recarga {}t")
+        code=code.replace('let label=format!("{name} | E {} | Pontos {}",s.energy,s.points);',
+            'let label=if s.cooldown>0 {format!("{name} | E {} | {:.1}s",s.energy,s.cooldown as f32/20.0)} else {format!("{name} | E {} | Pontos {}",s.energy,s.points)};')
+        gameplay.write_text(code)
     with zipfile.ZipFile(source) as z, zipfile.ZipFile(clothes) as c:
         assert z.testzip() is None and c.testzip() is None
         assert len(z.namelist())==len(set(z.namelist()))
@@ -54,6 +57,8 @@ def import_pack(source, clothes, target, engine=None, builtin=None):
         if builtin:
             from astra_summons import install, mapping
             import astra_powers
+            import astra_vehicles
+            astra_vehicles.install(builtin)
             install(builtin, bindings)
             astra_powers.install(builtin, mapping((builtin/"src/catalog.rs").read_text(), bindings))
         for n in z.namelist():

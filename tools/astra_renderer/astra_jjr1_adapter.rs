@@ -37,12 +37,17 @@ impl EntityRenderer for Renderer{
             }
             let (last,animator,strike)=states.entry(entity.id).or_default();
             *last=now;
-            if entity.render_data(super::astra_strike_key()) == Some(&true) {
+            let attack=entity.render_data(super::astra_strike_key()).copied();
+            if attack.is_some() {
                 if strike.is_none_or(|t|t>seconds){*strike=Some(seconds);}
             } else {*strike=None;}
             let visual=event.or_else(||{
                 let (clip,start,duration)=if let Some(t)=*strike {
-                    (self.model.first_clip(&["light","combo_punch","rekka1","barrage","heavy"]),t,0.6)
+                    if attack==Some(true) {
+                        (self.model.first_clip(&["barrage","poison_barrage"]),t,1.2)
+                    } else {
+                        (self.model.first_clip(&["light","combo_punch","rekka1","heavy"]),t,0.6)
+                    }
                 } else if seconds<0.65 && self.model.has_clip("summon") {
                     ("summon",0.0,0.65)
                 } else {return None};

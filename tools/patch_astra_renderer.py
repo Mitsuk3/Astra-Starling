@@ -54,8 +54,9 @@ change(mob,'''        equipment,
     }
     .into();
     if m.kind.id.starts_with("jojo_starling:") &&
-       (m.is_swinging() || m.custom_name.as_deref() == Some("Astra · Ataque")) {
-        astra_state.set_render_data(super::native_entity_renderers::astra_strike_key(), true);
+       (m.is_swinging() || matches!(m.custom_name.as_deref(),Some("Astra · Ataque" | "Astra · Barragem"))) {
+        astra_state.set_render_data(super::native_entity_renderers::astra_strike_key(),
+            m.custom_name.as_deref()==Some("Astra · Barragem"));
     }
     astra_state
 }''')
