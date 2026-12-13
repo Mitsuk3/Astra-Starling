@@ -47,27 +47,26 @@ capture 03
 adb shell input tap 517 434
 sleep 8
 capture 04
-if offline_button 04; then
-  sleep 3
-  capture 05
-  if offline_button 05; then
-    sleep 3
-    capture 06
-    if tesseract captures/06.png stdout --psm 11 2>/dev/null | grep -i 'offline'; then
-      adb shell input tap 613 321
-      sleep 2
-      adb shell input text AstraQA
-      sleep 1
-      adb shell input keyevent 66
-      sleep 2
-      capture 07
-      if tesseract captures/07.png stdout --psm 11 2>/dev/null | grep -i 'save'; then
-        adb shell input tap 876 497
-      fi
-      sleep 35
-      capture 08
-      sleep 90
-      capture 09
-    fi
-  fi
+offline_button 04 || { echo 'Offline profile unavailable'; exit 1; }
+sleep 3
+capture 05
+# Second button is dark text on purple and OCR can miss it. Verify the prompt.
+tesseract captures/05.png stdout --psm 11 2>/dev/null | grep -Ei 'sure|most servers'
+adb shell input tap 765 412
+sleep 3
+capture 06
+adb shell input tap 613 321
+sleep 2
+adb shell input text AstraQA
+sleep 1
+adb shell input keyevent 66
+sleep 2
+capture 07
+if tesseract captures/07.png stdout --psm 11 2>/dev/null | grep -Ei 'save|offline profile|AstraQA'; then
+  adb shell input tap 865 487
 fi
+sleep 25
+capture 08
+sleep 70
+capture 09
+adb shell df -h /data
