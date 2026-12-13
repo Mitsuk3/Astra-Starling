@@ -1,7 +1,7 @@
 #[path="ready.rs"] mod ready;
 use mod_api::astra_touch;
 fn panel_command(u:&mut Ui, key:u8, cmds:&mut Vec<String>) {
-    u.waiting=true;u.age=0;u.poll=20;
+    u.waiting=true;u.age=0;if !u.request {u.poll=20;}
     match key {
         1=>{u.menu=!u.menu;u.tree=false;}
         2=>{u.menu=false;cmds.push("/trigger jhotbar set 1".into());}

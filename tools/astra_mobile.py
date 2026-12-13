@@ -104,6 +104,24 @@ def install(stage):
     weather_powers.install(stage)
     p=stage/'src/gameplay.rs'
     s=p.read_text().split('pub fn draw(')[0]
+    # Screen.isInputCaptured reports a focused editor, not game focus.
+    guard = 'if !fire || !host.is_input_captured()'
+    assert s.count(guard)==1
+    s=s.replace(guard, 'if !fire || host.is_input_captured()')
+    s=s.replace('    let mut s=String::new(); if !flatten(text', """    if let TextContent::Translatable {key,arguments,..} = &text.content {
+        if key == "commands.trigger.set.success" && arguments.len()==2 {
+            let mut name=String::new();
+            if flatten(&arguments[0],&mut name,0) &&
+               matches!(name.trim_matches(&['[',']'][..]),"jstatus"|"jhotbar"|"jability"|"jselect"|"jsummon"|"jbuy"|"jactreq") {
+                return true
+            }
+        }
+    }
+    let mut s=String::new(); if !flatten(text""")
+    s=s.replace('    if !u.request {return false}', '    if !u.request {return true}')
+    s=s.replace('active && u.poll>=20','active && u.poll>=10')
+    s=s.replace('if (!cmds.is_empty() || active && u.poll>=10) && (u.poll>=4 || !cmds.is_empty()) {',
+                'if (!cmds.is_empty() || active && u.poll>=10) && (!u.request || u.poll>=20) {')
     s=s.replace('max_act:i32','max_act:i32, levels:[i32;6]').replace('menu:bool','menu:bool, tree:bool')
     s=s.replace('v.len()!=8','v.len()!=14 || !v[8..].iter().all(|v|(0..=10).contains(v))').replace('max_act:v[7]','max_act:v[7],levels:v[8..].try_into().ok()?')
     s=s.replace('if host.local_player().is_none() { *ui','if host.local_player().is_none() { mod_api::astra_touch::reset(); *ui')
@@ -116,7 +134,6 @@ def install(stage):
         }
     }
 '''+s[s.index('    let active='):]
-    s=s.replace('active && u.poll>=20','active && u.poll>=10')
     p.write_text(s+(HERE/'panel.rs').read_text())
     print(f'Astra mobile: {61+len(routes)} powers, 5 ACT routes, 73 catalogs')
 

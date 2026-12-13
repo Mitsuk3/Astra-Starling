@@ -3,24 +3,29 @@ extern crate self as mod_api;
 #[path="mobile/astra_touch.rs"] pub mod astra_touch;
 #[path="../staged/src/gameplay.rs"] mod gameplay;
 pub struct Text {content:text::TextContent,children:Vec<Text>}
-pub mod text {pub enum TextContent{Literal(String),Other}}
+pub mod text {pub enum TextContent{Literal(String),Translatable{key:String,arguments:Vec<super::Text>},Other}}
 #[derive(PartialEq)]pub enum HudMode{AllVisible}
 pub enum KeyConflictContext{InGame}
 pub trait Registrar {fn register_key_mapping(&mut self,_:KeyRegistration);}
-pub struct KeyRegistration;
+pub struct KeyRegistration(String,String);
 impl KeyRegistration{
-    fn new(_: &str,_:&str)->Self{Self}
+    fn new(id: &str,key:&str)->Self{Self(id.into(),key.into())}
     fn label(self,_:&str)->Self{self}
     fn category(self,_:&str)->Self{self}
     fn context(self,_:KeyConflictContext)->Self{self}
-    fn is_down(&self,_:&dyn ClientHost)->Result<bool,()>{Ok(false)}
-    fn consume_click(&self,_:&mut dyn ClientHost)->Result<bool,()>{Ok(false)}
+    fn is_down(&self,h:&dyn ClientHost)->Result<bool,()>{Ok(h.held(&self.0))}
+    fn consume_click(&self,h:&mut dyn ClientHost)->Result<bool,()>{Ok(h.take_click(&self.0))}
 }
 pub trait ClientHost {
     fn hud_mode(&self)->HudMode{HudMode::AllVisible}
     fn local_player(&self)->Option<()>{Some(())}
-    fn mod_key_mapping(&self,_:&str,_:&str)->Result<KeyRegistration,()>{Ok(KeyRegistration)}
-    fn is_input_captured(&self)->bool{true}
+    fn mod_key_mapping(&self,owner:&str,id:&str)->Result<KeyRegistration,()>{
+        assert_eq!(owner,"jojomod");
+        Ok(KeyRegistration::new(id,""))
+    }
+    fn held(&self,_:&str)->bool{false}
+    fn take_click(&mut self,_:&str)->bool{false}
+    fn is_input_captured(&self)->bool{false}
     fn send_chat(&mut self,s:&str)->Result<(),()>;
 }
 pub trait DrawContext {
@@ -56,7 +61,7 @@ fn panel_selection_activation_and_upgrades(){
     let mut host=Screen::default();
     let mut d=Screen{size:[400.,240.],..Default::default()};
     gameplay::draw(&ui,&host,&mut d);
-    assert!(!gameplay::receive(&ui,&report(0,0)));
+    assert!(gameplay::receive(&ui,&report(0,0)));
     tap(14.,30.);
     gameplay::tick(&ui,&mut host);
     assert_eq!(host.commands,["/trigger jstatus set 1"]);
@@ -74,9 +79,11 @@ fn panel_selection_activation_and_upgrades(){
     tap(300.,186.);
     gameplay::tick(&ui,&mut host);
     assert!(host.commands.iter().any(|s|s=="/trigger jability set 1"));
+    assert!(gameplay::receive(&ui,&report(1,9)));
     assert!(gameplay::select_key(&ui,"key.hotbar.2"));
     gameplay::tick(&ui,&mut host);
     assert!(host.commands.iter().any(|s|s=="/trigger jselect set 2"));
+    assert!(gameplay::receive(&ui,&report(1,2)));
     tap(16.,32.);gameplay::tick(&ui,&mut host);gameplay::draw(&ui,&host,&mut d);
     println!("PANEL tree");
     tap(100.,195.);gameplay::tick(&ui,&mut host);gameplay::draw(&ui,&host,&mut d);
@@ -86,5 +93,65 @@ fn panel_selection_activation_and_upgrades(){
     assert!(host.commands.iter().any(|s|s=="/trigger jbuy set 1"));
     for size in [[190.,130.],[320.,180.],[427.,240.],[640.,360.]]{
         d.size=size;gameplay::draw(&ui,&host,&mut d);
+    }
+}
+
+#[derive(Default)]
+struct Keyboard {
+    bindings: Vec<KeyRegistration>, held: String, click: String,
+    typing: bool, sent: Vec<String>,
+}
+impl Registrar for Keyboard {
+    fn register_key_mapping(&mut self,key:KeyRegistration){self.bindings.push(key);}
+}
+impl ClientHost for Keyboard {
+    fn held(&self,id:&str)->bool{self.held==id}
+    fn take_click(&mut self,id:&str)->bool{
+        if self.click!=id{return false}
+        self.click.clear();true
+    }
+    fn is_input_captured(&self)->bool{self.typing}
+    fn send_chat(&mut self,s:&str)->Result<(),()>{self.sent.push(s.into());Ok(())}
+}
+impl Keyboard {
+    fn press(&mut self,key:&str,ui:&std::sync::Mutex<gameplay::Ui>){
+        let id=self.bindings.iter().find(|b|b.1==key).unwrap().0.clone();
+        self.held=id.clone();self.click=id;gameplay::tick(ui,self);
+    }
+    fn release(&mut self,ui:&std::sync::Mutex<gameplay::Ui>){
+        self.held.clear();gameplay::tick(ui,self);
+    }
+}
+#[test]
+fn r_toggles_menu_left_alt_toggles_bar_once_and_typing_is_ignored(){
+    let ui=std::sync::Mutex::new(gameplay::Ui::default());
+    let mut k=Keyboard::default();
+    gameplay::register(&mut k);
+    let r="key.keyboard.r";
+    let alt="key.keyboard.left.alt";
+    assert!(!k.bindings.iter().any(|b|b.1=="key.keyboard.right.alt"));
+    k.typing=true;
+    for key in [r,alt]{k.press(key,&ui);k.release(&ui);}
+    assert!(k.sent.is_empty());
+    k.typing=false;
+    k.press(r,&ui); k.press(r,&ui); k.release(&ui);
+    assert_eq!(k.sent,["/trigger jstatus set 1"]);
+    assert!(gameplay::receive(&ui,&report(0,1)));
+    let mut d=Screen{size:[400.,240.],..Default::default()};
+    gameplay::draw(&ui,&k,&mut d);
+    assert!(d.text.iter().any(|v|v=="9 Heavy Weather"));
+    k.press(r,&ui);k.release(&ui);
+    assert!(gameplay::receive(&ui,&report(0,1)));
+    d.text.clear();gameplay::draw(&ui,&k,&mut d);
+    assert!(!d.text.iter().any(|v|v=="9 Heavy Weather"));
+    for bar in [1,0]{
+        k.sent.clear();
+        for _ in 0..3{k.press(alt,&ui);}
+        k.release(&ui);
+        assert_eq!(k.sent,["/trigger jhotbar set 1","/trigger jstatus set 1"]);
+        assert!(gameplay::receive(&ui,&report(bar,1)));
+        d.text.clear();gameplay::draw(&ui,&k,&mut d);
+        assert_eq!(d.text.iter().any(|v|v=="Usar"),bar==1);
+        assert_eq!(gameplay::select_key(&ui,"key.hotbar.1"),bar==1);
     }
 }
