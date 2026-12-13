@@ -12,6 +12,8 @@ on:
       - 'tools/stand_pose_audit.rs'
       - 'tools/astra_summons.py'
       - 'tools/astra_powers.py'
+      - 'tools/astra_mobile.py'
+      - 'tools/mobile/**'
       - 'tools/test_astra_summons.py'
       - 'tools/astra_vehicles.py'
       - 'tools/check_astra_commands.py'
@@ -66,6 +68,9 @@ jobs:
           test "$(grep -c Barragem staged/src/catalog.rs)" = 12
           test "$(grep -c 'if score @s jslot' staged/data/jojomod/function/astra/powers/dispatch.mcfunction)" = 61
           grep -F 'text::TextContent' staged/src/gameplay.rs
+          python3 tools/astra_mobile.py staged
+          rustc --edition=2024 --test tools/mobile/astra_touch.rs -o touch-tests
+          ./touch-tests
           (cd staged && zip -qr ../astra-server-data.zip data/jojomod/function/astra data/jojomod/tags/entity_type)
           python3 tools/audit_astra_v12.py jojo-original/JoJo_Starling_V0.17_Renderer_Fonte_Nativa.hmod source-v012.smod universal-combined.smod source-model-audit.json
           python3 tools/astra_pose_fix.py universal-combined.smod universal-models.smod jjr1-core
